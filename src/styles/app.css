@@ -944,6 +944,12 @@ body.jse-theme-dark .app .body .contents-panel .center-panel .draggable-splitter
   backdrop-filter: blur(var(--lg-blur-strong)) saturate(var(--lg-saturate)) brightness(1.03);
 }
 
+/* 深色主题: 面板菜单浮层恢复库深色调 (rgb 44 44 48 / 0.5), 与设置菜单一致;
+   浅色那条接近实色的 fill 只用于浅色主题压住搜索框, 深色下白字配深底无需 */
+body.jse-theme-dark .panel .panel-menu .panel-menu-glass .lg-menu.lg-glass {
+  --lg-fill: rgb(44 44 48 / 0.5);
+}
+
 /* 库的菜单没有 separator 类型: 用一颗 disabled 项承载分隔线, 再去掉按钮外观 */
 .panel .panel-menu .panel-menu-glass .lg-menu__item {
   min-height: 32px;
