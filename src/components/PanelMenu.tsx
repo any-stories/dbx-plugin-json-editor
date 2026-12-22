@@ -3,7 +3,9 @@
  */
 
 import { useEffect, useLayoutEffect, useRef, useState, type ReactElement, type ReactNode } from "react";
-import { GlassButton, GlassMenu, type GlassMenuItem } from "@zakisheriff/liquid-glass";
+import { GlassButton } from "@zakisheriff/liquid-glass";
+import { LiquidGlassMenu, type LiquidGlassMenuItem } from "./liquidGlassMenu";
+import { labeled, separator } from "./menuParts";
 import { Icon, type IconName } from "./Icon";
 import { useT } from "../i18n/useT";
 import { CSV_ACCEPT, OPEN_FILE_ACCEPT } from "../config/constants";
@@ -39,12 +41,6 @@ interface PanelMenuProps {
   onMeasureMenu?: (full: number, compact: number) => void;
 }
 
-/** 库的 GlassMenu 没有 separator 类型: 用一颗禁用的空项承载分隔线 (CSS 去掉按钮外观) */
-const separator: GlassMenuItem = {
-  label: <span className="ctx-menu-sep" />,
-  disabled: true
-};
-
 /** 库 GlassMenu 只暴露 icon 作为触发器内容, 这里把 "图标 + 文案 + 下拉箭头" 组合成一个节点 */
 function menuTrigger(icon: IconName, label: string, title: string): ReactNode {
   return (
@@ -54,11 +50,6 @@ function menuTrigger(icon: IconName, label: string, title: string): ReactNode {
       <Icon name="caretDown" />
     </span>
   );
-}
-
-/** 库的菜单项没有 title 字段, 悬浮说明挂在文案元素上 */
-function labeled(label: string, title: string): ReactNode {
-  return <span title={title}>{label}</span>;
 }
 
 export function PanelMenu({
@@ -123,7 +114,7 @@ export function PanelMenu({
     return () => observer.disconnect();
   }, [fitWidth]);
 
-  const openItems: GlassMenuItem[] = [
+  const openItems: LiquidGlassMenuItem[] = [
     {
       label: labeled(t("panel.openFromDisk"), t("panel.openFromDiskTitle")),
       icon: <Icon name="laptop" />,
@@ -138,7 +129,7 @@ export function PanelMenu({
     }
   ];
 
-  const saveItems: GlassMenuItem[] = [
+  const saveItems: LiquidGlassMenuItem[] = [
     {
       label: labeled(t("panel.saveToDisk"), t("panel.saveToDiskTitle")),
       icon: <Icon name="laptop" />,
@@ -153,7 +144,7 @@ export function PanelMenu({
   ];
 
   // Copy 五变体: (formatted / smart / compacted / escaped / as-is)
-  const copyItems: GlassMenuItem[] = (
+  const copyItems: LiquidGlassMenuItem[] = (
     [
       ["formatted", "panel.copyFormatted", "panel.copyFormattedTitle"],
       ["smart", "panel.copySmart", "panel.copySmartTitle"],
@@ -220,7 +211,7 @@ export function PanelMenu({
         >
           <span className="menu-label">{t("panel.newLabel")}</span>
         </GlassButton>
-        <GlassMenu
+        <LiquidGlassMenu
           icon={menuTrigger("folderOpen", t("panel.open"), t("panel.open"))}
           items={openItems}
           aria-label={t("panel.open")}
@@ -257,7 +248,7 @@ export function PanelMenu({
             event.target.value = "";
           }}
         />
-        <GlassMenu
+        <LiquidGlassMenu
           icon={menuTrigger("save", t("panel.save"), t("panel.save"))}
           items={saveItems}
           aria-label={t("panel.save")}
@@ -266,7 +257,7 @@ export function PanelMenu({
           width={220}
           className="panel-menu-glass"
         />
-        <GlassMenu
+        <LiquidGlassMenu
           icon={menuTrigger("copy", t("panel.copy"), t("panel.copy"))}
           items={copyItems}
           aria-label={t("panel.copy")}

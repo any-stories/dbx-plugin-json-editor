@@ -1,8 +1,8 @@
 /**
  * 可拖拽分隔条
  *
- * 图标随状态切换: 两侧可见 ellipsis-vertical, 仅左可见 chevron-right (指向收起的右侧),
- * 仅右可见 chevron-left (指向收起的左侧); 点击恢复收起一侧
+ * 图标随状态切换: 两侧可见 ellipsis-vertical; 一侧收起后箭头指向"点击后分隔条会移动的方向"(屏幕内侧),
+ * 即左侧收起 chevron-right (点后向右推开恢复左栏), 右侧收起 chevron-left (点后向左推开恢复右栏)
  * 拖拽逻辑由 App 的 startResize 回调注入, 本组件只负责展示
  */
 
@@ -20,7 +20,7 @@ interface SplitterProps {
 
 export function Splitter({ bothVisible, leftVisible, innerRef, onDragStart }: SplitterProps): ReactElement {
   const t = useT();
-  const icon = bothVisible ? "moreVertical" : leftVisible ? "chevronRight" : "chevronLeft";
+  const icon = bothVisible ? "moreVertical" : leftVisible ? "chevronLeft" : "chevronRight";
   return (
     <div
       ref={innerRef}

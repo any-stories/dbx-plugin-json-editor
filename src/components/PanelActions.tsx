@@ -68,7 +68,7 @@ export function PanelActions({
   const counterRef = useRef<HTMLDivElement>(null);
   useRefraction(counterRef, { kind: "surface" }, showDiff && diffError === null);
   // Compare 复选框 title 动态标注当前状态
-  const compareTitle = `${t("actions.compareToggle")} (currently ${
+  const compareTitle = `${t("actions.compareToggle")} (${
     showDiff ? t("actions.currentlyEnabled") : t("actions.currentlyDisabled")
   })`;
   // 计数格式: `${index + 1}/${count} difference(s)`, 未导航时仅显示计数

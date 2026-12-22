@@ -88,7 +88,6 @@ export function HeartParticles(): ReactElement {
     if (context === null) {
       return undefined;
     }
-
     const sprites = [makeHeartSprite(HEART_PRIMARY, false), makeHeartSprite(HEART_SECONDARY, true)];
     const particles: Particle[] = [];
     let width = 0;

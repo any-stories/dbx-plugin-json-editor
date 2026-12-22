@@ -4,9 +4,11 @@
  * 玻璃工具栏
  */
 
-import type { ReactElement, ReactNode, RefObject } from "react";
+import type { ReactElement } from "react";
 import { useRef } from "react";
-import { GlassMenu, type GlassMenuItem, useRefraction } from "@zakisheriff/liquid-glass";
+import { useRefraction } from "@zakisheriff/liquid-glass";
+import { LiquidGlassMenu, type LiquidGlassMenuItem } from "./liquidGlassMenu";
+import { labeled, separator } from "./menuParts";
 import { BrandLogo } from "./BrandLogo";
 import { Icon, type IconName } from "./Icon";
 import { useT } from "../i18n/useT";
@@ -21,22 +23,11 @@ interface ApplicationMenuProps {
   onOpenNiceDay: () => void;
 }
 
-/** 库 GlassMenu 没有 separator 类型: 用一颗禁用的空项承载分隔线 */
-const separator: GlassMenuItem = {
-  label: <span className="ctx-menu-sep" />,
-  disabled: true
-};
-
-/** 分组标题同理: disabled 项 + .ctx-menu-header */
-const header = (text: string): GlassMenuItem => ({
+/** 分组标题: disabled 项 + .ctx-menu-header (本模块独有, 仅顶栏用) */
+const header = (text: string): LiquidGlassMenuItem => ({
   label: <span className="ctx-menu-header">{text}</span>,
   disabled: true
 });
-
-/** 库的菜单项没有 title 字段, 把悬浮说明挂在文案元素上 */
-function labeled(label: string, title: string): ReactNode {
-  return <span title={title}>{label}</span>;
-}
 
 export function ApplicationMenu({
   appearanceMode,
@@ -47,7 +38,7 @@ export function ApplicationMenu({
   const t = useT();
   // 顶栏是一条细长液态玻璃 (.lg-glass + surface 折射), 高度 50px, 默认 bezel/thickness 按短边自适应
   const headerRef = useRef<HTMLElement>(null);
-  useRefraction(headerRef as RefObject<HTMLElement | null>, { kind: "surface" });
+  useRefraction(headerRef, { kind: "surface" });
   // Settings 按钮 title 动态标注当前主题
   const currentThemeLabel =
     appearanceMode === "auto"
@@ -56,7 +47,7 @@ export function ApplicationMenu({
         ? t("app.themeLight")
         : t("app.themeDark");
 
-  const items: GlassMenuItem[] = [
+  const items: LiquidGlassMenuItem[] = [
     header(t("app.themeGroup")),
     ...(
       [
@@ -91,7 +82,7 @@ export function ApplicationMenu({
         </label>
         <input id="hamburger-menu" type="checkbox" className="application-menu__hamburger-input" />
         <div className="application-menu__group">
-          <GlassMenu
+          <LiquidGlassMenu
             icon={
               <span className="settings-menu-trigger" title={t("app.settingsTitle", { theme: currentThemeLabel })}>
                 <Icon name="settings" />

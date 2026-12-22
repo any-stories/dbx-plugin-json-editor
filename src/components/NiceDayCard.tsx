@@ -4,13 +4,16 @@
 
 import { useEffect, useRef, useState, type ReactElement } from "react";
 import { createPortal } from "react-dom";
-import { GlassButton, SPRINGS, createSpring, usePress, useRefraction } from "@zakisheriff/liquid-glass";
+import { GlassButton, GlassCard, SPRINGS, createSpring, usePress } from "@zakisheriff/liquid-glass";
 import { Icon } from "./Icon";
 import { HeartParticles } from "./HeartParticles";
 import { useT } from "../i18n/useT";
 import { useModalFade } from "../hooks/useModalFade";
-import { BODY_LINES, HEART_ICON, MONTHS, QUESTION_TEXT } from "../config/niceDay";
+import { useDialogFocus } from "../hooks/useDialogFocus";
+import { rejectBackdropClick } from "../core/dialogFeedback";
+import { BODY_LINES, HEART_ICON, NICE_DAY_LABEL, QUESTION_TEXT } from "../config/niceDay";
 
+const DATE_FORMATTER = new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", year: "numeric" });
 const TYPE_INTERVAL_MS = 34;
 const ERASE_INTERVAL_MS = 24;
 const HOLD_AFTER_QUESTION_MS = 900;
@@ -40,8 +43,7 @@ interface NiceDayCardProps {
 
 export function NiceDayCard({ onClose }: NiceDayCardProps): ReactElement {
   const t = useT();
-  const today = new Date();
-  const title = `Nice Day ${MONTHS[today.getMonth()]} ${today.getDate()}, ${today.getFullYear()}`;
+  const title = `${NICE_DAY_LABEL} ${DATE_FORMATTER.format(new Date())}`;
   // 标题栏显示完整日期, 正文按预生成时间线播放 打字 → 退格 → 打字
   const [frame, setFrame] = useState(0);
   const layerRef = useRef<HTMLDivElement>(null);
@@ -49,6 +51,7 @@ export function NiceDayCard({ onClose }: NiceDayCardProps): ReactElement {
   const blobRef = useRef<HTMLDivElement>(null);
   // 关闭走全局弹窗淡出: is-closing 只屏蔽指针, 整层 WAAPI 淡出播完才卸载
   const { closing, beginClose } = useModalFade(layerRef, onClose);
+  useDialogFocus(layerRef, !closing);
 
   // 打字机: 逐帧推进时间线, 每帧按自身 delay 停留; 播完停在最后一帧 (完整回答)
   useEffect(() => {
@@ -71,8 +74,7 @@ export function NiceDayCard({ onClose }: NiceDayCardProps): ReactElement {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [beginClose]);
 
-  // 厚透镜折射 + 按压/拖拽的果冻形变
-  useRefraction(blobRef, { kind: "lens", zoom: 1.035, thickness: 64, bezel: 40, dispersion: 0.7 });
+  // 站点同款 GlassCard 材质 (surface 折射) + 按压/拖拽的果冻形变
   usePress(blobRef, { grow: 0.05, lean: 0, stretch: 0.1 });
 
   // 弹簧拖拽
@@ -194,12 +196,32 @@ export function NiceDayCard({ onClose }: NiceDayCardProps): ReactElement {
   return createPortal(
     <div ref={layerRef} className={`nice-day-layer${closing ? " is-closing" : ""}`}>
       {/* 遮罩纯视觉: 点空白处不关闭, 只留 Esc 与右上角关闭按钮两个入口.
-          pointer-events 仍由 CSS 保持 auto, 拦住点击不穿透到下层编辑器 */}
-      <div className="nice-day-backdrop" />
+          点空白给一次卡片抖动反馈, 否则用户会以为点击没生效;
+          pointer-events 仍由 CSS 保持 auto, 拦住点击不穿透到下层编辑器.
+          mousedown/contextmenu 阻止默认: 双击/右键空白处不选中文字, 不弹浏览器原生菜单 */}
+      <div
+        className="nice-day-backdrop"
+        onMouseDown={(event) => event.preventDefault()}
+        onDoubleClick={(event) => event.preventDefault()}
+        onContextMenu={(event) => event.preventDefault()}
+        onClick={() => rejectBackdropClick(blobRef.current)}
+      />
       {/* 只在打开时挂载: 关闭即卸载 canvas / rAF */}
       <HeartParticles />
       <div ref={anchorRef} className="nice-day-anchor">
-        <div ref={blobRef} className="nice-day-blob lg-glass" role="dialog" aria-modal="true" aria-label={title}>
+        <GlassCard
+          ref={blobRef}
+          className="nice-day-blob"
+          padding="0"
+          radius="72px"
+          variant="clear"
+          intensity={10}
+          thickness={4}
+          role="dialog"
+          aria-modal="true"
+          aria-label={title}
+          tabIndex={-1}
+        >
           <div className="nice-day-titlebar">
             <img className="nice-day-heart" src={HEART_ICON} alt="" />
             <span className="nice-day-titlebar-title">{title}</span>
@@ -223,7 +245,7 @@ export function NiceDayCard({ onClose }: NiceDayCardProps): ReactElement {
               ))}
             </div>
           </div>
-        </div>
+        </GlassCard>
       </div>
     </div>,
     document.body

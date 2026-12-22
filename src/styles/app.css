@@ -298,6 +298,10 @@ button {
   display: flex;
   flex-direction: column;
   color: var(--lg-text);
+  /* 应用外壳默认不可选: 双击/拖拽空白背景不选中文字、不弹浏览器文本浮动菜单.
+     编辑器正文 (JSE 值/键、CodeMirror 正文) 在下方显式恢复为 text, 保证可复制编辑. */
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 /* 固定的光斑层: 玻璃表面靠它折射出层次, 不随内容滚动 */
@@ -595,11 +599,8 @@ body.jse-theme-dark .application-menu__brand {
   color: var(--lg-text);
 }
 
-/* 库 morph 会把触发器内联 opacity 渐变到 0 (看起来 "原按钮消失"), 这里压住;
-   展开态加深一点玻璃底, 替代按钮形变反馈 */
+/* 展开态加深玻璃底, 与库 morph 的按钮形变反馈叠加 (不压 opacity/scale, 让按钮长成菜单) */
 .application-menu .settings-menu-glass > .lg-button[aria-expanded="true"] {
-  opacity: 1 !important;
-  scale: none !important;
   --lg-glass-fill: rgb(255 255 255 / 0.66);
   color: var(--lg-text);
 }
@@ -615,11 +616,6 @@ body.jse-theme-dark .application-menu__brand {
   align-items: center;
   gap: 6px;
   white-space: nowrap;
-}
-
-/* 库默认 top: 0 (菜单从触发器顶面长出), 下移到按钮底部再展开 */
-.application-menu .settings-menu-glass .lg-menu-surface {
-  top: calc(100% + 6px);
 }
 
 .application-menu .settings-menu-glass .lg-menu__item {
@@ -682,6 +678,8 @@ body.jse-theme-dark .application-menu .settings-menu-glass > .lg-button[aria-exp
   display: flex;
   box-sizing: border-box;
   min-width: 0;
+  /* 面板与 splitter 的横向间距: JS 拖拽换算从这里读, 不受子面板收起 class 影响 */
+  --panel-gap: 12px;
 }
 
 /* ---------- 面板: 玻璃卡片 ---------- */
@@ -716,11 +714,11 @@ body.jse-theme-dark .contents-panel.is-resizing .right-panel {
 }
 
 .app .body .contents-panel .left-panel {
-  margin-right: 12px;
+  margin-right: var(--panel-gap);
 }
 
 .app .body .contents-panel .right-panel {
-  margin-left: 12px;
+  margin-left: var(--panel-gap);
 }
 
 /* 面板收起/展开过渡: 面板常驻挂载, 宽度恒由内联 flex 表达; 收起 = flex-grow 收到 0,
@@ -736,7 +734,7 @@ body.jse-theme-dark .contents-panel.is-resizing .right-panel {
     opacity 240ms cubic-bezier(0.32, 0.72, 0, 1);
 }
 
-/* 拖拽中关闭过渡: 比例必须 1:1 跟手 */
+/* 拖拽中关闭过渡 */
 .app .body .contents-panel.is-resizing .left-panel,
 .app .body .contents-panel.is-resizing .right-panel {
   transition: none;
@@ -902,13 +900,8 @@ body.jse-theme-dark .app .body .contents-panel .center-panel .draggable-splitter
   color: var(--lg-text);
 }
 
-/* 库的 GlassMenu 用 morph 动画把触发器 inline opacity 渐变到 0 (看起来 "原按钮消失"),
-   再让玻璃面板从按钮原形长出来. 在 menubar 里这会留下一个空位、菜单又落在别处;
-   这里用 !important 压住内联 opacity/scale, 让触发器常驻, 菜单变成从它正下方展开的下拉;
-   展开态额外加深玻璃底, 补偿禁用的 "按钮形变" 反馈 */
+/* 展开态加深玻璃底, 与库 morph 的按钮形变反馈叠加 (不压 opacity/scale, 让按钮长成菜单) */
 .panel .panel-menu .buttons .lg-button[aria-expanded="true"] {
-  opacity: 1 !important;
-  scale: none !important;
   --lg-glass-fill: rgb(255 255 255 / 0.66);
   color: var(--lg-text);
 }
@@ -936,12 +929,19 @@ body.jse-theme-dark .app .body .contents-panel .center-panel .draggable-splitter
   white-space: nowrap;
 }
 
-/* 库默认 top: 0 (菜单从触发器顶面长出), 在顶栏会盖住按钮本身;
-   三个下拉统一 align 跟随面板方位 (左面板 start / 右面板 end), 落在按钮正下方 6px;
-   surface 的 z-index 只在 .panel-menu 层叠上下文内生效, 跨工具栏的抬升见下方 :has 规则 */
+/* align 跟随面板方位 (左面板 start / 右面板 end); 浮层用库默认 top:0 与按钮重合,
+   由 morph 从按钮原形长成菜单; z-index 只在 .panel-menu 层叠上下文内生效, 跨工具栏抬升见 :has 规则 */
 .panel .panel-menu .panel-menu-glass .lg-menu-surface {
-  top: calc(100% + 6px);
   z-index: 50;
+}
+
+/* 下拉浮层会盖在编辑器工具栏 / 搜索框之上: 库默认 .lg-menu.lg-glass 背景是
+   color-mix(--lg-fill 55%, transparent) (约 0.36 alpha). 打开搜索框后, 浮层压在
+   带 backdrop-filter 的搜索面板上, 折射滤镜失效、下层文字会透出来. 把 fill 提到
+   接近实色并叠加模糊作为后备, 保证覆盖任何下层内容时菜单文字都可读 (材质仍偏玻璃) */
+.panel .panel-menu .panel-menu-glass .lg-menu.lg-glass {
+  --lg-fill: rgb(252 253 255 / 0.96);
+  backdrop-filter: blur(var(--lg-blur-strong)) saturate(var(--lg-saturate)) brightness(1.03);
 }
 
 /* 库的菜单没有 separator 类型: 用一颗 disabled 项承载分隔线, 再去掉按钮外观 */
@@ -982,12 +982,14 @@ body.jse-theme-dark .panel .panel-menu .buttons .lg-button[aria-expanded="true"]
   z-index: 2;
 }
 
-/* 菜单展开期间把整块 .panel-menu 抬到 .editor-toolbar (z-index 60) 之上:
+/* 菜单展开期间把整块 .panel-menu 抬到编辑器各层之上:
    .lg-menu-surface 的 z-index 被困在 .panel-menu 的层叠上下文里 (自身 z-index 1),
-   而工具栏的 z-index 60 经 .panel-contents (z-index auto) 直接参与 .panel 的层叠比较,
-   不抬升的话左右面板的下拉都会被自家工具栏盖住, 鼠标事件也被工具栏截走 */
+   而工具栏是 z-index 60, 搜索框是 CodeMirror 的 .cm-panels (z-index 300).
+   两者都经 .panel-contents 参与 .panel 的层叠比较, 不抬升的话下拉会被工具栏或
+   搜索面板盖住 (先开搜索再点复制时菜单第 2/3 项被 .cm-search 盖住即此因).
+   抬到 310 同时压过工具栏 (60) 与 CodeMirror 搜索面板 (300) */
 .panel .panel-menu:has(.panel-menu-glass .lg-menu-surface) {
-  z-index: 70;
+  z-index: 310;
 }
 
 .panel .panel-menu .menu-button.name {
@@ -1427,10 +1429,30 @@ body.jse-theme-dark .modal .jse-main button.jse-context-menu-pointer:hover {
 /* 行内三点的出现时机 (点击 key / value 选中后才出现),
    悬浮只出现插入线, 见 .jse-insert-area 一节 */
 
-/* 右键 / Ctrl+Q / 行内按钮打开的浮层: 库触发器只是 "按钮长成菜单" 的动画起点, 本身不可见 */
+/* 菜单展开期间, 由锚点矩形命中的那颗原生按钮临时隐形: 浮层是半透明玻璃, 原生按钮若仍在会从
+   菜单底下透出, 看起来像"按钮没变成菜单". 用 opacity 而非 visibility, 让库触发钮能接管起点视觉;
+   关闭时 Renderer 卸载会移除该类, 按钮随即恢复. */
+.jse-context-menu-pointer.ctx-menu-origin-hidden {
+  opacity: 0 !important;
+  pointer-events: none;
+}
+
+/* 右键 / Ctrl+Q 打开的浮层: 锚点是鼠标位置 (零尺寸), 没有真实按钮可长, 库触发器只作动画起点不可见 */
 .ctx-menu-host .lg-menu-anchor > .lg-button {
   --lg-h: 20px;
   visibility: hidden;
+}
+
+/* 行内圆钮 / 工具栏按钮 / 插入线触发: 触发器按锚点矩形显形并伪装成那颗按钮,
+   库的 shape() 便从按钮原形长成菜单 (圆钮 -> 菜单), 与 iOS GlassMenu 一致.
+   --morph-w/h 由 renderer 从锚点矩形注入; 圆钮时 w=h 得正圆, 工具栏按钮时得胶囊.
+   起点按钮展开时由库 shape() 淡出, 真实按钮此刻被菜单盖住, 视觉上就是按钮变菜单. */
+.ctx-menu-host.ctx-menu-from-button .lg-menu-anchor > .lg-button {
+  --lg-h: var(--morph-h);
+  visibility: visible;
+  width: var(--morph-w);
+  min-width: var(--morph-w);
+  height: var(--morph-h);
 }
 
 .ctx-menu-host .lg-button__icon {
@@ -1443,62 +1465,8 @@ body.jse-theme-dark .modal .jse-main button.jse-context-menu-pointer:hover {
   color: var(--lg-text);
 }
 
-/* 工具栏 "打开所选内容的上下文菜单" 按钮: 直接用库的 GlassMenu (触发器 + 菜单一体),
-   压到工具栏图标按钮的尺寸, 保留中性玻璃底, 不着蓝色 */
-.toolbar-context-menu-host {
-  display: inline-flex;
-  align-items: center;
-}
-
-.toolbar-context-menu.lg-menu-anchor {
-  display: inline-flex;
-}
-
-/* 库默认让菜单从触发器顶面长出 (top: 0), 在顶栏会盖住整排工具栏按钮;
-   下移到按钮底部再展开, 仍是同一颗按钮的形变动画, 只是不压住操作区 */
-.toolbar-context-menu .lg-menu-surface {
-  top: calc(100% + 10px);
-}
-
-.toolbar-context-menu > .lg-button {
-  --lg-h: 30px;
-  --lg-glass-fill: rgb(255 255 255 / 0.42);
-  width: 26px;
-  min-width: 26px;
-  height: 30px;
-  padding: 0;
-  border-radius: 9px;
-  color: var(--lg-text-3);
-  font-size: 12.5px;
-}
-
-.toolbar-context-menu > .lg-button:hover,
-.toolbar-context-menu > .lg-button[aria-expanded="true"] {
-  color: var(--lg-text);
-}
-
-.toolbar-context-menu .lg-button__icon {
-  width: 15px;
-  height: 15px;
-}
-
-body.jse-theme-dark .toolbar-context-menu > .lg-button {
-  --lg-glass-fill: rgb(255 255 255 / 0.1);
-  color: var(--lg-text-2);
-}
-
-/* 库的菜单浮层是 absolute (不是 portal), 展开时临时放开面板的横向裁剪与内容区 overflow,
-   否则 20 项的上下文菜单会被 .panel-contents 的 overflow: hidden 切掉下半截 */
-.panel .panel-contents:has(.toolbar-context-menu .lg-menu-surface) {
-  overflow: visible;
-}
-
-.app .body .contents-panel .left-panel:has(.toolbar-context-menu .lg-menu-surface),
-.app .body .contents-panel .right-panel:has(.toolbar-context-menu .lg-menu-surface) {
-  overflow-x: visible;
-}
-
-/* 菜单项: 库默认按 iOS 列表 44px 高, 上下文菜单有 20 项, 收到 30px 才装得下 */
+/* 菜单项: 库默认按 iOS 列表 44px 高, 上下文菜单有 20 项, 收到 30px 才装得下
+   (工具栏 "..." 与右键等入口共用 surface 浮层, 见 .ctx-menu-host) */
 .ctx-menu-surface .lg-menu__content {
   padding: 5px;
 }
@@ -2092,8 +2060,12 @@ body dialog.jse-modal[open] .jse-modal-inner {
   font-family: var(--main-font-family);
 }
 
-/* 标题栏: jse 默认是 --jse-theme-color 实色蓝, 换成玻璃横条 + 发丝边 */
+/* 标题栏: jse 默认是 --jse-theme-color 实色蓝, 换成玻璃横条 + 发丝边.
+   dialog 是 overflow:visible (下拉列表要溢出), 它的 16px 圆角不会裁子元素, 方角的
+   header 背景会盖住顶部两个圆角; 这里给 header 顶部补圆角 (减去 1px 边框), 让标题栏
+   跟着 dialog 一起圆起来 */
 body dialog.jse-modal[open] .jse-header {
+  border-radius: calc(var(--lg-radius-lg) - 1px) calc(var(--lg-radius-lg) - 1px) 0 0;
   background: var(--lg-glass-quiet);
   border-bottom: 1px solid var(--lg-hairline);
   color: var(--lg-text);
@@ -2108,20 +2080,30 @@ body dialog.jse-modal[open] .jse-header .jse-title {
   font-family: var(--main-font-family);
 }
 
-/* 标题栏按钮 (关闭 / 全屏): 安静的玻璃圆钮 */
+/* 标题栏按钮 (关闭 / 全屏): 安静的玻璃圆钮, 正圆.
+   header 是 flex 且 align-items:normal (=stretch), 按钮有固定 height 不参与 stretch,
+   会贴顶对齐; 而标题靠 10px 上下 padding 把文字压到中线, 导致按钮比标题高约 4.5px.
+   这里显式 align-self:center 让按钮在 header 交叉轴居中, 与标题文字视觉对齐 */
 body dialog.jse-modal[open] .jse-header button {
-  width: 26px;
-  height: 26px;
-  min-width: 26px;
-  margin: 4px 8px;
+  align-self: center;
+  width: 22px;
+  height: 22px;
+  min-width: 22px;
+  margin: 3px 7px;
   border: 1px solid var(--lg-hairline);
-  border-radius: var(--lg-radius-sm);
+  border-radius: 50%;
   background: var(--lg-glass-quiet);
   box-shadow: var(--lg-inset), var(--lg-shadow-1);
   color: var(--lg-text-2);
   transition:
     background 150ms ease,
     color 150ms ease;
+}
+
+/* 关闭 / 全屏图标: jse 内联 width=12 height=16, 等比收小一档 */
+body dialog.jse-modal[open] .jse-header button svg {
+  width: 10px;
+  height: 13px;
 }
 
 body dialog.jse-modal[open] .jse-header button:hover {
@@ -2189,24 +2171,73 @@ body dialog.jse-modal[open] :is(input, textarea, .jse-query):focus-visible {
     0 0 0 3px var(--lg-hover);
 }
 
-/* svelte-select (弹框里的查询语言 / 枚举下拉) */
+/* svelte-select: 弹框里的枚举下拉 (Sort 的 Direction / 查询语言等).
+   库无 GlassSelect, 用它的 CSS 变量把触发器 + 列表整体封装成玻璃风格.
+   变量用库实际支持的名 (--item-is-active-* / --item-hover-*), 不要用臆造名. */
 body dialog.jse-modal[open] .jse-modal-inner .svelte-select,
 body dialog.jse-modal[open] .jse-modal-contents .svelte-select {
   --background: var(--lg-field);
   --border: 1px solid var(--lg-border);
   --border-radius: var(--lg-radius-sm);
+  --padding: 0 12px;
+  --item-height: 34px;
+  --item-line-height: 34px;
+  --item-padding: 0 12px;
+  --item-color: var(--lg-text);
+  --item-first-border-radius: var(--lg-radius-sm);
   --item-is-active-bg: var(--lg-hover);
-  --list-background: rgb(255 255 255 / 0.86);
+  --item-is-active-color: var(--lg-text);
+  --item-hover-bg: var(--lg-hover);
+  --item-hover-color: var(--lg-text);
+  --selected-item-color: var(--lg-text);
+  --input-color: var(--lg-text);
+  --placeholder-color: var(--lg-text-3);
+  --chevron-color: var(--lg-text-2);
+  --list-background: var(--lg-field);
+  --list-border: 1px solid var(--lg-border);
+  --list-border-radius: var(--lg-radius-md);
+  --list-shadow: var(--lg-shadow-pop);
   color: var(--lg-text);
   font-family: var(--main-font-family);
 }
 
+/* Direction / 查询语言这类枚举下拉是纯选择, 不该像 combobox 那样能键入过滤:
+   svelte-select 的 .value-container > input 是搜索框, 展开后自动聚焦并显示文本光标,
+   键入会过滤掉所有选项 (变成空列表). 隐藏它后选中值仍由 .selected-item 显示, 点击
+   触发器 / chevron 照常展开, 键盘输入不再干扰选项, 退化为普通下拉.
+   (hidden 类型的 input 不隐藏 —— 它承载真正的值, 排序逻辑依赖它) */
+body dialog.jse-modal[open] .svelte-select .value-container > input:not([type="hidden"]) {
+  display: none;
+}
+
+/* 库在 focused / list-open 时把触发器边框写成默认蓝 rgb(0,111,232), 压成中性玻璃边 + 聚焦环 */
+body dialog.jse-modal[open] .svelte-select.focused,
+body dialog.jse-modal[open] .svelte-select.list-open {
+  border-color: var(--lg-hairline) !important;
+  box-shadow: 0 0 0 3px var(--lg-hover) !important;
+}
+
+/* 列表: 库按自身逻辑内联写 left:-112px, 贴到弹窗左缘盖住圆角; 强制对齐触发器左缘, top 保留库计算的落点 */
 body dialog.jse-modal[open] .svelte-select-list {
+  left: 0 !important;
   border: 1px solid var(--lg-border);
-  border-radius: var(--lg-radius-sm);
-  background: rgb(255 255 255 / 0.86);
+  border-radius: var(--lg-radius-md);
+  background: var(--lg-field);
   box-shadow: var(--lg-shadow-pop), var(--lg-inset);
   backdrop-filter: blur(var(--lg-blur-strong)) saturate(var(--lg-saturate));
+  overflow: hidden;
+  padding: 4px;
+}
+
+/* 列表项: 库默认 active 白字浅底不可读、首项尖角, 统一成玻璃圆角项 + 深色文字 */
+body dialog.jse-modal[open] .svelte-select-list .item {
+  border-radius: var(--lg-radius-sm) !important;
+  color: var(--lg-text) !important;
+}
+body dialog.jse-modal[open] .svelte-select-list .item.active,
+body dialog.jse-modal[open] .svelte-select-list .item.hover {
+  background: var(--lg-hover) !important;
+  color: var(--lg-text) !important;
 }
 
 /* 消息条: 四种语义色默认整块实色铺满 (绿 / 红 / 黄 / 蓝), 改成中性玻璃 + 左侧语义细条.
@@ -2455,7 +2486,7 @@ body.jse-theme-dark .panel-actions .diff-counter {
   text-align: center;
 }
 
-/* ---------- GlassMenu (玻璃浮层菜单: 顶栏 Settings / 编辑器设置 / 查询语言) ---------- */
+/* ---------- 弹框选择器菜单 ---------- */
 .glass-menu-trigger {
   display: inline-flex;
   align-items: center;
@@ -2471,48 +2502,62 @@ body.jse-theme-dark .panel-actions .diff-counter {
   cursor: pointer;
 }
 
-.glass-menu {
-  position: fixed;
+/* 浮层 portal 到 body 逃离弹框 overflow:hidden; 宿主按触发器矩形定位, 浮层用库默认
+   top:0 与选择器重合, 由 morph 从选择器原形长成菜单 (而非选择器消失、菜单在下方独立出现).
+   弹框内需要更厚的底色才压得住表单与代码预览 */
+.glass-menu-portal-host .lg-menu-surface {
   z-index: 1200;
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 6px;
-  border-radius: var(--lg-radius-lg);
-  /* 库的逐表面覆盖变量: 菜单要压在 JSON 文本上, fill 比面板厚一点才读得清 */
-  --lg-glass-fill: rgb(252 252 253 / 0.88);
-  --lg-glass-blur: 34px;
-  --lg-glass-shadow: var(--lg-shadow-pop);
-  color: var(--lg-text);
-  font-family: var(--main-font-family);
+}
+
+/* 库靠 .lg-menu-anchor[data-align] 切换左右对齐; portal 后浮层不在 anchor 内, 宿主补上同名属性 */
+.glass-menu-portal-host[data-align="start"] .lg-menu-surface {
+  right: auto;
+  left: 0;
+}
+
+.glass-menu-portal-host[data-align="start"] .lg-menu.lg-glass,
+.glass-menu-portal-host[data-align="start"] .lg-menu__content {
+  transform-origin: top left;
+}
+
+.glass-menu-portal-host[data-align="start"] .lg-menu__content {
+  right: auto;
+  left: 0;
+}
+
+.glass-menu-portal-host .lg-menu.lg-glass {
+  --lg-glass-fill: rgb(252 252 253 / 0.92);
+  --lg-glass-blur: 24px;
+}
+
+body.jse-theme-dark .glass-menu-portal-host .lg-menu.lg-glass {
+  --lg-glass-fill: rgb(32 34 40 / 0.94);
+}
+
+.glass-menu-portal-host .lg-menu__item {
+  min-height: 34px;
   font-size: 13px;
-  animation: glass-menu-in 140ms cubic-bezier(0.32, 0.72, 0, 1);
 }
 
-body.jse-theme-dark .glass-menu {
-  --lg-glass-fill: rgb(32 34 40 / 0.9);
+.glass-menu-portal-host .lg-menu__icon {
+  width: 14px;
+  color: var(--lg-text-3);
 }
 
-@keyframes glass-menu-in {
-  from {
-    opacity: 0;
-    transform: translateY(-4px) scale(0.98);
-  }
-
-  to {
-    opacity: 1;
-    transform: none;
-  }
+.glass-menu-portal-host .lg-menu__label {
+  flex: 1;
+  white-space: nowrap;
 }
 
-.glass-menu-group {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+/* 分组标题 / 分隔线借用普通项承载, 还原成非交互行 */
+.glass-menu-portal-host .lg-menu__item:has(.glass-menu-header) {
+  min-height: 22px;
+  padding: 2px 10px 0;
+  opacity: 1;
+  pointer-events: none;
 }
 
-.glass-menu-header {
+.glass-menu-portal-host .glass-menu-header {
   padding: 6px 10px 4px;
   font-size: 10px;
   font-weight: 600;
@@ -2521,60 +2566,17 @@ body.jse-theme-dark .glass-menu {
   color: var(--lg-text-3);
 }
 
-.glass-menu-item {
-  display: flex;
-  align-items: center;
-  gap: 9px;
+.glass-menu-portal-host .lg-menu__item:has(.glass-menu-separator) {
+  min-height: 9px;
+  padding: 0 6px;
+  opacity: 1;
+  pointer-events: none;
+}
+
+.glass-menu-portal-host .glass-menu-separator {
+  display: block;
   width: 100%;
-  margin: 0;
-  padding: 7px 10px;
-  box-sizing: border-box;
-  border: none;
-  border-radius: var(--lg-radius-sm);
-  background: transparent;
-  color: inherit;
-  font-family: inherit;
-  font-size: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition: background-color 130ms ease;
-}
-
-.glass-menu-item:hover:not(:disabled),
-.glass-menu-item:focus-visible {
-  background: var(--lg-hover);
-  outline: none;
-}
-
-.glass-menu-item:disabled {
-  color: var(--lg-text-3);
-  opacity: 0.55;
-  cursor: default;
-}
-
-.glass-menu-item-icon {
-  display: inline-flex;
-  width: 14px;
-  justify-content: center;
-  color: var(--lg-text-3);
-}
-
-.glass-menu-item-label {
-  flex: 1;
-  white-space: nowrap;
-}
-
-.glass-menu-item-check {
-  display: inline-flex;
-  width: 12px;
-  justify-content: center;
-  color: var(--lg-accent);
-  font-size: 11px;
-}
-
-.glass-menu-separator {
   height: 1px;
-  margin: 5px 6px;
   background: var(--lg-hairline);
 }
 
@@ -3758,23 +3760,27 @@ body.jse-theme-dark .modal-titlebar {
   display: grid;
   place-items: center;
   pointer-events: none;
+  /* 整层是应用外壳而非可编辑内容: 双击/拖拽空白处不选中文字,
+     避免浏览器弹出选中文本的浮动菜单 (搜索/复制/隐藏/更多) */
+  user-select: none;
+  -webkit-user-select: none;
 }
 
-/* 遮罩: 半透明 + 模糊, 不是黑底; 打开时淡入. 纯视觉, 点空白处不关闭,
-   pointer-events: auto 只为拦住点击不穿透到下层编辑器, 光标保持默认 */
+/* 遮罩: 压暗背景让人聚焦弹窗, 但不用纯黑; 打开时淡入.
+   纯视觉, 点空白处不关闭, pointer-events 仍由 CSS 保持 auto 拦住点击下传 */
 .nice-day-backdrop {
   position: absolute;
   inset: 0;
   z-index: 0;
   pointer-events: auto;
   cursor: default;
-  background: rgb(10 14 22 / 0.26);
-  backdrop-filter: blur(10px) saturate(1.2);
+  background: rgb(10 14 22 / 0.32);
+  backdrop-filter: blur(12px) saturate(1.2);
   animation: nice-day-fade-in 360ms ease-out both;
 }
 
 body.jse-theme-dark .nice-day-backdrop {
-  background: rgb(0 0 0 / 0.46);
+  background: rgb(0 0 0 / 0.5);
 }
 
 .nice-day-particles {
@@ -3836,15 +3842,14 @@ body.jse-theme-dark .nice-day-backdrop {
   pointer-events: none;
 }
 
-/* 大圆角 + 强 rim; 再留一层柔和白玻璃 fill, 让正文在折射之上仍读得清 */
+/* 站点同款 GlassCard: 薄 fill + 低模糊 + 强 rim, 让下层爱心/文字产生真实折射 */
 .nice-day-blob.lg-glass {
-  /* 比常规卡片透得多: 保证厚透镜的折射可见, 呈现透镜效果而非磨砂白卡 */
-  --lg-glass-fill: rgb(255 255 255 / 0.36);
-  --lg-glass-blur: 14px;
-  --lg-saturate: 1.6;
+  --lg-glass-fill: rgb(255 255 255 / 0.08);
+  --lg-glass-blur: 0.5px;
+  --lg-saturate: 1.5;
   --lg-rim-opacity: 1;
   --lg-glass-shadow:
-    0 22px 54px rgb(24 24 48 / 0.2), 0 4px 12px rgb(24 24 48 / 0.1), inset 0 0 0 1px rgb(255 255 255 / 0.62);
+    0 24px 60px rgb(24 24 48 / 0.24), 0 6px 18px rgb(24 24 48 / 0.12), inset 0 0 0 1px rgb(255 255 255 / 0.72);
   width: 100%;
   border-radius: 72px;
   color: var(--lg-text);
@@ -3857,9 +3862,18 @@ body.jse-theme-dark .nice-day-backdrop {
 }
 
 body.jse-theme-dark .nice-day-blob.lg-glass {
-  --lg-glass-fill: rgb(30 32 40 / 0.5);
-  --lg-glass-shadow:
-    0 22px 54px rgb(0 0 0 / 0.42), 0 4px 12px rgb(0 0 0 / 0.3), inset 0 0 0 1px rgb(255 255 255 / 0.16);
+  --lg-glass-fill: rgb(28 30 38 / 0.16);
+  --lg-glass-shadow: 0 24px 60px rgb(0 0 0 / 0.45), 0 6px 18px rgb(0 0 0 / 0.3), inset 0 0 0 1px rgb(255 255 255 / 0.2);
+}
+
+.nice-day-titlebar-title,
+.nice-day-lines {
+  text-shadow: 0 1px 2px rgb(255 255 255 / 0.55);
+}
+
+body.jse-theme-dark .nice-day-titlebar-title,
+body.jse-theme-dark .nice-day-lines {
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.55);
 }
 
 .nice-day-blob[data-dragging] {
@@ -3948,4 +3962,74 @@ body.jse-theme-dark .nice-day-blob.lg-glass {
   100% {
     opacity: 0;
   }
+}
+
+/* 非内容 UI 文案不可选中: 外壳已由 .app 默认 none, 这里对按钮 / 标签 / 标题 / 表头 /
+   提示 / 菜单项再显式声明, 覆盖 portal 到 .app 之外的浮层 (如挂到 body 的 modal/menu).
+   Ctrl+A 全选或拖拽时这些外壳不应被高亮成一片. 编辑器正文 (.cm-content / JSE tree
+   节点) 与可编辑控件由下方规则恢复为 text, 以便复制编辑.
+   th 排除 JSE table 模式的内容列头 (.jse-table-cell-header 是 JSON key, 属内容). */
+body
+  :is(
+    button,
+    label,
+    h1,
+    h2,
+    h3,
+    th:not(.jse-table-cell-header),
+    code,
+    input[readonly],
+    .jse-title,
+    .jse-welcome-title,
+    .jse-welcome-info,
+    .jse-navigation-bar-space,
+    .jse-shortcuts .jse-shortcut .jse-key,
+    .menu-label,
+    .settings-label,
+    .settings-menu-trigger,
+    .lg-menu__label,
+    .lg-menu__check,
+    .selected-item,
+    .modal-text,
+    .modal-title,
+    .modal-foreground form td,
+    .explanation,
+    .reload-message,
+    .error-message,
+    .error,
+    .schema-description,
+    .schema-example-hint,
+    .schema-error-detail,
+    .transform-toolbar-label,
+    .transform-description,
+    .transform-empty,
+    .drag-info,
+    .unsaved-changes,
+    .notification,
+    .action-group-name,
+    .diff-counter,
+    .diff-error,
+    .ctx-menu-header,
+    .ctx-menu-sep
+  ) {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* user-select 会继承: .app 已把整个应用外壳设为 none, 编辑器正文与可编辑控件也继承成
+   none. 这里显式恢复"内容"为 text, 保证 JSON 值/键、表格单元格、输入框可选中复制编辑.
+   input[readonly] 保持 none (展示值, 已在上面白名单). 其余 UI 文案一律跟随 .app 不可选. */
+body
+  :is(
+    textarea,
+    input:not([readonly]),
+    [contenteditable="true"],
+    .cm-content,
+    .jse-key,
+    .jse-value,
+    .jse-editable-div,
+    .jse-table-cell
+  ) {
+  user-select: text;
+  -webkit-user-select: text;
 }
