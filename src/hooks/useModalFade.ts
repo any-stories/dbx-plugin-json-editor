@@ -37,6 +37,17 @@ export function useModalFade(rootRef: RefObject<HTMLElement | null>, onClose: ()
     closeRef.current = onClose;
   }, [onClose]);
 
+  // 超时保险定时器: 动画 finished 未按时兑现时也要卸载; 组件先被移除则清掉, 不回调已卸载的父组件
+  const timerRef = useRef<number | null>(null);
+  useEffect(
+    () => () => {
+      if (timerRef.current !== null) {
+        window.clearTimeout(timerRef.current);
+      }
+    },
+    []
+  );
+
   const beginClose = useCallback(() => {
     if (closingRef.current) return;
     closingRef.current = true;
@@ -46,6 +57,10 @@ export function useModalFade(rootRef: RefObject<HTMLElement | null>, onClose: ()
     const finish = () => {
       if (done) return;
       done = true;
+      if (timerRef.current !== null) {
+        window.clearTimeout(timerRef.current);
+        timerRef.current = null;
+      }
       closeRef.current();
     };
     const root = rootRef.current;
@@ -59,7 +74,7 @@ export function useModalFade(rootRef: RefObject<HTMLElement | null>, onClose: ()
       easing: "ease-in",
       fill: "forwards"
     });
-    window.setTimeout(finish, MODAL_FADE_OUT_MS + 120);
+    timerRef.current = window.setTimeout(finish, MODAL_FADE_OUT_MS + 120);
     anim.finished.then(finish, finish);
   }, [rootRef]);
 

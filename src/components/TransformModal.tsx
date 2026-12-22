@@ -6,7 +6,16 @@
  * 语义与原生弹框一致; 左侧写查询, 右侧实时预览结果, 应用后由调用方写回目标面板
  */
 
-import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactElement } from "react";
+import {
+  createElement,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type MouseEvent,
+  type ReactElement,
+  type ReactNode
+} from "react";
 import { GlassButton } from "@zakisheriff/liquid-glass";
 import { Icon } from "./Icon";
 import { Modal } from "./Modal";
@@ -45,38 +54,66 @@ function stringifyResult(value: unknown): string {
   return text === undefined ? String(value) : text;
 }
 
-// 语言的 description 是带 <p> / <a> / <code> 的 HTML 片段
-// 插件内 (sandbox iframe, opaque origin, 无 allow-popups) 外链无法打开, 点击改为复制链接地址;
-// 插件外 (独立浏览器) 放行默认跳转, 并注入 target=_blank 新标签打开, 避免把插件页面导航走
-// linkTitle 为 null 时不注入 title (插件外悬浮显示浏览器默认的链接地址)
-function decorateLinks(html: string, linkTitle: string | null): string {
-  return html.replace(/<a\b([^>]*)>/gi, (match, attrs: string) => {
-    const additions: string[] = [];
-    if (linkTitle !== null && !/\btitle=/.test(attrs)) {
-      const safeTitle = linkTitle.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
-      additions.push(`title="${safeTitle}"`);
-    }
-    if (!/\btarget=/.test(attrs)) {
-      additions.push('target="_blank"');
-    }
-    if (!/\brel=/.test(attrs)) {
-      additions.push('rel="noopener noreferrer"');
-    }
-    return additions.length === 0 ? match : `<a${attrs} ${additions.join(" ")}>`;
-  });
+// 语言的 description 是带 <p> / <a> / <code> 的 HTML 片段; 这里用 DOMParser 解析后
+// 只把白名单标签映射成 React 元素, 不走 dangerouslySetInnerHTML; 非法 href 降级为纯文本
+const DESCRIPTION_TAGS = new Set(["p", "code", "em", "strong", "br", "ul", "ol", "li"]);
+
+function parseDescription(html: string): Document {
+  return new DOMParser().parseFromString(html, "text/html");
 }
 
-// 菜单 title 只能放纯文本, 否则悬浮会原样显示标签
+/** 菜单 title 只能放纯文本; 走 DOM 文本节点而不是正则剥标签 */
 function plainText(html: string): string {
-  return html
-    .replace(/<[^>]*>/g, " ")
-    .replace(/&nbsp;/g, " ")
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/\s+/g, " ")
-    .replace(/\s+([,.;:!?])/g, "$1")
-    .trim();
+  return (parseDescription(html).body.textContent ?? "").replace(/\s+/g, " ").trim();
+}
+
+/** 安全 href: 仅允许 http/https 绝对地址, 其余降级为不带链接的文本 */
+function safeHref(value: string | null): string | null {
+  if (value === null) {
+    return null;
+  }
+  try {
+    const url = new URL(value, window.location.href);
+    return url.protocol === "http:" || url.protocol === "https:" ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
+function renderDescriptionNode(node: Node, key: string, inHost: boolean, linkTitle: string | null): ReactNode {
+  if (node.nodeType === Node.TEXT_NODE) {
+    return node.textContent ?? "";
+  }
+  if (node.nodeType !== Node.ELEMENT_NODE) {
+    return null;
+  }
+  const element = node as Element;
+  const tag = element.tagName.toLowerCase();
+  const children = Array.from(element.childNodes).map((child, index) =>
+    renderDescriptionNode(child, `${key}-${index}`, inHost, linkTitle)
+  );
+  if (tag === "a") {
+    const href = safeHref(element.getAttribute("href"));
+    if (href === null) {
+      return <>{children}</>;
+    }
+    return (
+      <a
+        key={key}
+        href={href}
+        title={linkTitle ?? element.getAttribute("title") ?? undefined}
+        target={inHost ? undefined : "_blank"}
+        rel={inHost ? undefined : "noopener noreferrer"}
+      >
+        {children}
+      </a>
+    );
+  }
+  if (DESCRIPTION_TAGS.has(tag)) {
+    return createElement(tag, { key }, children);
+  }
+  // 未知标签只展开子节点, 不把它的属性带进 React 树
+  return <>{children}</>;
 }
 
 export function TransformModal({
@@ -138,34 +175,38 @@ export function TransformModal({
     onSelect: () => setLanguageId(entry.id)
   }));
 
-  const apply = () => {
+  const apply = (beginClose: () => void) => {
     try {
       onApply(language.executeQuery(json, query, parser));
+      beginClose();
     } catch {
       // 错误已在预览中呈现, 应用按钮此时为禁用态
     }
   };
 
-  // 说明里的链接属性按环境注入: 插件内悬浮提示"点击复制链接", 插件外不注入 (浏览器默认悬浮显示地址)
-  const descriptionHtml = useMemo(
-    () => decorateLinks(language.description, dbx.inHost() ? t("transform.copyLinkTitle") : null),
-    [language, t]
+  // 说明里的链接按环境渲染: 插件内悬浮提示"点击复制链接", 插件外新标签打开
+  const inHost = dbx.inHost();
+  const descriptionNodes = useMemo(
+    () =>
+      Array.from(parseDescription(language.description).body.childNodes).map((node, index) =>
+        renderDescriptionNode(node, `desc-${index}`, inHost, inHost ? t("transform.copyLinkTitle") : null)
+      ),
+    [language, inHost, t]
   );
 
   // 插件内: 点击外链不导航 (沙箱内也打不开), 复制链接地址到剪贴板, 由通知条反馈结果;
   // 沙箱无 navigator.clipboard, dbx.copyText 优先走宿主剪贴板桥接.
   // 插件外 (独立浏览器): 不拦截, 走默认跳转 (target=_blank 新标签打开)
   const onDescriptionClick = (event: MouseEvent<HTMLDivElement>) => {
-    if (!dbx.inHost()) {
+    if (!inHost || !(event.target instanceof Element)) {
       return;
     }
-    const anchor = (event.target as HTMLElement).closest("a");
+    const anchor = event.target.closest("a");
     if (anchor === null) {
       return;
     }
     event.preventDefault();
-    // getAttribute 读取说明中书写的原始 href (jse 内置说明均为绝对地址), 属性缺失时回退到解析后的 href
-    const url = anchor.getAttribute("href") ?? anchor.href;
+    const url = anchor.getAttribute("href") ?? "";
     dbx
       .copyText(url)
       .then((copied) => {
@@ -178,67 +219,69 @@ export function TransformModal({
 
   return (
     <Modal title={t("transform.title")} variant="transform" onClose={onClose}>
-      <div className="transform-toolbar">
-        <span className="transform-toolbar-label">{t("transform.language")}</span>
-        <GlassMenu
-          trigger={
-            <>
-              <Icon name="code" /> {language.name} <Icon name="caretDown" />
-            </>
-          }
-          triggerClassName="modal-select"
-          triggerTitle={t("transform.languageTitle")}
-          entries={languageItems}
-          align="start"
-          minWidth={220}
-        />
-        <div className="transform-toolbar-space" />
-        <GlassButton
-          size="sm"
-          variant="glass"
-          title={t("transform.resetTitle")}
-          onClick={() => setQuery(createDefaultQuery(language, json))}
-        >
-          {t("transform.reset")}
-        </GlassButton>
-      </div>
-      {/* 当前查询语言的用法说明 (换语言即时跟随); 插件内点击外链复制链接, 插件外新标签打开 */}
-      <div
-        className="transform-description"
-        onClick={onDescriptionClick}
-        dangerouslySetInnerHTML={{ __html: descriptionHtml }}
-      />
-      <div className="transform-columns">
-        <div className="transform-pane">
-          <div className="transform-pane-header">{t("transform.query")}</div>
-          <textarea
-            className="transform-query"
-            value={query}
-            spellCheck={false}
-            aria-label={t("transform.query")}
-            placeholder={t("transform.queryPlaceholder")}
-            onChange={(event) => setQuery(event.target.value)}
-          />
-        </div>
-        <div className="transform-pane">
-          <div className="transform-pane-header">{t("transform.result")}</div>
-          {error === null ? (
-            <pre className="transform-result">
-              {result === "" ? <span className="transform-empty">{t("transform.noResult")}</span> : result}
-            </pre>
-          ) : (
-            <pre className="transform-result error">{t("transform.errorPrefix", { message: error })}</pre>
-          )}
-        </div>
-      </div>
-      <div className="modal-action-menu">
-        <GlassButton size="sm" variant="glass" onClick={onClose}>
-          {t("transform.cancel")}
-        </GlassButton>
-        <GlassButton size="sm" variant="filled" disabled={error !== null} onClick={apply}>
-          {t("transform.apply")}
-        </GlassButton>
-      </div>
+      {(beginClose) => (
+        <>
+          <div className="transform-toolbar">
+            <span className="transform-toolbar-label">{t("transform.language")}</span>
+            <GlassMenu
+              trigger={
+                <>
+                  <Icon name="code" /> {language.name} <Icon name="caretDown" />
+                </>
+              }
+              triggerClassName="modal-select"
+              triggerTitle={t("transform.languageTitle")}
+              entries={languageItems}
+              align="start"
+              minWidth={220}
+            />
+            <div className="transform-toolbar-space" />
+            <GlassButton
+              size="sm"
+              variant="glass"
+              title={t("transform.resetTitle")}
+              onClick={() => setQuery(createDefaultQuery(language, json))}
+            >
+              {t("transform.reset")}
+            </GlassButton>
+          </div>
+          {/* 当前查询语言的用法说明 (换语言即时跟随); 插件内点击外链复制链接, 插件外新标签打开 */}
+          <div className="transform-description" onClick={onDescriptionClick}>
+            {descriptionNodes}
+          </div>
+          <div className="transform-columns">
+            <div className="transform-pane">
+              <div className="transform-pane-header">{t("transform.query")}</div>
+              <textarea
+                className="transform-query"
+                value={query}
+                spellCheck={false}
+                aria-label={t("transform.query")}
+                placeholder={t("transform.queryPlaceholder")}
+                onChange={(event) => setQuery(event.target.value)}
+              />
+            </div>
+            <div className="transform-pane">
+              <div className="transform-pane-header">{t("transform.result")}</div>
+              {error === null ? (
+                <pre className="transform-result">
+                  {result === "" ? <span className="transform-empty">{t("transform.noResult")}</span> : result}
+                </pre>
+              ) : (
+                <pre className="transform-result error">{t("transform.errorPrefix", { message: error })}</pre>
+              )}
+            </div>
+          </div>
+          <div className="modal-action-menu">
+            <GlassButton size="sm" variant="glass" onClick={beginClose}>
+              {t("transform.cancel")}
+            </GlassButton>
+            <GlassButton size="sm" variant="filled" disabled={error !== null} onClick={() => apply(beginClose)}>
+              {t("transform.apply")}
+            </GlassButton>
+          </div>
+        </>
+      )}
     </Modal>
   );
 }

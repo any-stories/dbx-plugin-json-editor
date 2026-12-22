@@ -172,12 +172,13 @@ export function ConfigurationModal({
     setPreviewContent(CONFIG_PREVIEW_TEXT_CONTENT);
   };
 
-  const submit = () => {
+  const submit = (beginClose: () => void) => {
     setSubmitted(true);
     if (hasErrors) {
       return;
     }
     onApply(draft);
+    beginClose();
   };
 
   const saveAndReload = () => {
@@ -190,212 +191,216 @@ export function ConfigurationModal({
 
   return (
     <Modal title={t("config.title")} variant="configuration" onClose={onCancel}>
-      <div className="columns">
-        <div className="column left">
-          <form
-            onSubmit={(event) => {
-              event.preventDefault();
-              submit();
-            }}
-          >
-            <h2>{t("config.fontSize")}</h2>
-            <div className="modal-text">
-              {t("config.fontSizeDescriptionPrefix")} <code>"14px"</code> {t("config.fontSizeDescriptionMiddle")}{" "}
-              <code>"12pt"</code>.
-            </div>
-            <table>
-              <tbody>
-                <tr>
-                  <td>{t("config.fontSizeLabel")}</td>
-                  <td>
-                    <input
-                      ref={fontSizeInputRef}
-                      type="text"
-                      className={`fontSize regular${errors.fontSize !== undefined ? " error" : ""}`}
-                      value={fontSizeInput}
-                      onChange={(event) => setFontSizeInput(event.target.value)}
-                    />
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-            {errors.fontSize !== undefined ? <div className="error-message">{errors.fontSize}</div> : null}
-
-            <h2>{t("config.indentation")}</h2>
-            <div className="modal-text">{t("config.indentationDescription")}</div>
-            <table>
-              <tbody>
-                <tr>
-                  <td>{t("config.indentationType")}</td>
-                  <td className="indentation-types">
-                    {/* 单选组, GlassSegmented */}
-                    <GlassSegmented
-                      size="sm"
-                      options={[t("config.indentationSpaces"), t("config.indentationTabs")]}
-                      value={indentIsTab ? 1 : 0}
-                      onChange={(index) => changeIndentType(index === 1)}
-                      aria-label={t("config.indentationType")}
-                    />
-                  </td>
-                </tr>
-                <tr>
-                  <td>{indentIsTab ? t("config.tabSizeLabel") : t("config.spacesCountLabel")}</td>
-                  <td>
-                    <input
-                      type="text"
-                      className={`indentation regular${errors.indentation !== undefined ? " error" : ""}`}
-                      value={indentInput}
-                      onChange={(event) => changeIndentValue(event.target.value)}
-                    />
-                  </td>
-                </tr>
-                {errors.indentation !== undefined ? (
-                  <tr className="error-message">
-                    <td colSpan={2}>{errors.indentation}</td>
-                  </tr>
-                ) : null}
-                <tr>
-                  <td>
-                    {t("config.maxLineLengthLabel")}
-                    <div className="explanation" title={t("config.maxLineLengthTitle")}>
-                      <Icon name="info" />
-                    </div>
-                  </td>
-                  <td>
-                    <input
-                      type="text"
-                      name="maxLineLength"
-                      className={`max-line-length regular${errors.maxLineLength !== undefined ? " error" : ""}`}
-                      value={maxLineLengthInput}
-                      onChange={(event) => changeMaxLineLength(event.target.value)}
-                    />
-                  </td>
-                </tr>
-                {errors.maxLineLength !== undefined ? (
-                  <tr className="error-message">
-                    <td colSpan={2}>{errors.maxLineLength}</td>
-                  </tr>
-                ) : null}
-              </tbody>
-            </table>
-
-            <h2>{t("config.escapeCharacters")}</h2>
-            <table>
-              <tbody>
-                <tr>
-                  <td>
-                    <label className="switch-row">
-                      <GlassSwitch
-                        checked={escapeControl}
-                        onChange={(checked) => {
-                          setEscapeControl(checked);
-                          showMode("tree");
-                        }}
-                        aria-label={`${t("config.escapeControlPrefix")} "\\n" ${t("config.escapeControlAndTab")} "\\t"`}
-                      />{" "}
-                      {t("config.escapeControlPrefix")} <code>"\n"</code> {t("config.escapeControlAndTab")}{" "}
-                      <code>"\t"</code>{" "}
-                      <div className="explanation" title={t("config.escapeControlTitle")}>
-                        <Icon name="info" />
-                      </div>
-                    </label>
-                  </td>
-                </tr>
-                <tr>
-                  <td>
-                    <label className="switch-row">
-                      <GlassSwitch
-                        checked={escapeUnicode}
-                        onChange={(checked) => changeEscapeUnicode(checked)}
-                        aria-label={t("config.escapeUnicodeLabel")}
-                      />{" "}
-                      {t("config.escapeUnicodeLabel")}
-                    </label>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-
-            <h2>{t("config.tableView")}</h2>
-            <label className="switch-row">
-              <GlassSwitch
-                checked={flattenColumns}
-                onChange={(checked) => {
-                  setFlattenColumns(checked);
-                  showMode("table");
+      {(beginClose) => (
+        <>
+          <div className="columns">
+            <div className="column left">
+              <form
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  submit(beginClose);
                 }}
-                aria-label={t("config.flattenColumns")}
-              />{" "}
-              {t("config.flattenColumns")}
-            </label>
-
-            <h2>{t("config.parser")}</h2>
-            <div className="modal-text">{t("config.parserDescription")}</div>
-            <GlassMenu
-              trigger={
-                <>
-                  {t(`config.parser_${parserId}`)} <Icon name="caretDown" />
-                </>
-              }
-              triggerClassName="modal-select"
-              triggerTitle={t(`config.parser_${parserId}Title`)}
-              ariaLabel={t("config.parser")}
-              align="start"
-              entries={PARSER_OPTIONS.map((option) => ({
-                key: option,
-                label: t(`config.parser_${option}`),
-                title: t(`config.parser_${option}Title`),
-                checked: parserId === option,
-                onSelect: () => {
-                  setParserId(option);
-                  showMode("tree");
-                }
-              }))}
-            />
-            {parserId !== config.parserId ? (
-              <div className="reload-warning">
-                <div className="reload-message">{t("config.reloadMessage")}</div>
-                <div>
-                  <GlassButton size="sm" variant="filled" onClick={saveAndReload}>
-                    {t("config.reloadNow")}
-                  </GlassButton>
+              >
+                <h2>{t("config.fontSize")}</h2>
+                <div className="modal-text">
+                  {t("config.fontSizeDescriptionPrefix")} <code>"14px"</code> {t("config.fontSizeDescriptionMiddle")}{" "}
+                  <code>"12pt"</code>.
                 </div>
+                <table>
+                  <tbody>
+                    <tr>
+                      <td>{t("config.fontSizeLabel")}</td>
+                      <td>
+                        <input
+                          ref={fontSizeInputRef}
+                          type="text"
+                          className={`fontSize regular${errors.fontSize !== undefined ? " error" : ""}`}
+                          value={fontSizeInput}
+                          onChange={(event) => setFontSizeInput(event.target.value)}
+                        />
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+                {errors.fontSize !== undefined ? <div className="error-message">{errors.fontSize}</div> : null}
+
+                <h2>{t("config.indentation")}</h2>
+                <div className="modal-text">{t("config.indentationDescription")}</div>
+                <table>
+                  <tbody>
+                    <tr>
+                      <td>{t("config.indentationType")}</td>
+                      <td className="indentation-types">
+                        {/* 单选组, GlassSegmented */}
+                        <GlassSegmented
+                          size="sm"
+                          options={[t("config.indentationSpaces"), t("config.indentationTabs")]}
+                          value={indentIsTab ? 1 : 0}
+                          onChange={(index) => changeIndentType(index === 1)}
+                          aria-label={t("config.indentationType")}
+                        />
+                      </td>
+                    </tr>
+                    <tr>
+                      <td>{indentIsTab ? t("config.tabSizeLabel") : t("config.spacesCountLabel")}</td>
+                      <td>
+                        <input
+                          type="text"
+                          className={`indentation regular${errors.indentation !== undefined ? " error" : ""}`}
+                          value={indentInput}
+                          onChange={(event) => changeIndentValue(event.target.value)}
+                        />
+                      </td>
+                    </tr>
+                    {errors.indentation !== undefined ? (
+                      <tr className="error-message">
+                        <td colSpan={2}>{errors.indentation}</td>
+                      </tr>
+                    ) : null}
+                    <tr>
+                      <td>
+                        {t("config.maxLineLengthLabel")}
+                        <div className="explanation" title={t("config.maxLineLengthTitle")}>
+                          <Icon name="info" />
+                        </div>
+                      </td>
+                      <td>
+                        <input
+                          type="text"
+                          name="maxLineLength"
+                          className={`max-line-length regular${errors.maxLineLength !== undefined ? " error" : ""}`}
+                          value={maxLineLengthInput}
+                          onChange={(event) => changeMaxLineLength(event.target.value)}
+                        />
+                      </td>
+                    </tr>
+                    {errors.maxLineLength !== undefined ? (
+                      <tr className="error-message">
+                        <td colSpan={2}>{errors.maxLineLength}</td>
+                      </tr>
+                    ) : null}
+                  </tbody>
+                </table>
+
+                <h2>{t("config.escapeCharacters")}</h2>
+                <table>
+                  <tbody>
+                    <tr>
+                      <td>
+                        <label className="switch-row">
+                          <GlassSwitch
+                            checked={escapeControl}
+                            onChange={(checked) => {
+                              setEscapeControl(checked);
+                              showMode("tree");
+                            }}
+                            aria-label={`${t("config.escapeControlPrefix")} "\\n" ${t("config.escapeControlAndTab")} "\\t"`}
+                          />{" "}
+                          {t("config.escapeControlPrefix")} <code>"\n"</code> {t("config.escapeControlAndTab")}{" "}
+                          <code>"\t"</code>{" "}
+                          <div className="explanation" title={t("config.escapeControlTitle")}>
+                            <Icon name="info" />
+                          </div>
+                        </label>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <label className="switch-row">
+                          <GlassSwitch
+                            checked={escapeUnicode}
+                            onChange={(checked) => changeEscapeUnicode(checked)}
+                            aria-label={t("config.escapeUnicodeLabel")}
+                          />{" "}
+                          {t("config.escapeUnicodeLabel")}
+                        </label>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+
+                <h2>{t("config.tableView")}</h2>
+                <label className="switch-row">
+                  <GlassSwitch
+                    checked={flattenColumns}
+                    onChange={(checked) => {
+                      setFlattenColumns(checked);
+                      showMode("table");
+                    }}
+                    aria-label={t("config.flattenColumns")}
+                  />{" "}
+                  {t("config.flattenColumns")}
+                </label>
+
+                <h2>{t("config.parser")}</h2>
+                <div className="modal-text">{t("config.parserDescription")}</div>
+                <GlassMenu
+                  trigger={
+                    <>
+                      {t(`config.parser_${parserId}`)} <Icon name="caretDown" />
+                    </>
+                  }
+                  triggerClassName="modal-select"
+                  triggerTitle={t(`config.parser_${parserId}Title`)}
+                  ariaLabel={t("config.parser")}
+                  align="start"
+                  entries={PARSER_OPTIONS.map((option) => ({
+                    key: option,
+                    label: t(`config.parser_${option}`),
+                    title: t(`config.parser_${option}Title`),
+                    checked: parserId === option,
+                    onSelect: () => {
+                      setParserId(option);
+                      showMode("tree");
+                    }
+                  }))}
+                />
+                {parserId !== config.parserId ? (
+                  <div className="reload-warning">
+                    <div className="reload-message">{t("config.reloadMessage")}</div>
+                    <div>
+                      <GlassButton size="sm" variant="filled" onClick={saveAndReload}>
+                        {t("config.reloadNow")}
+                      </GlassButton>
+                    </div>
+                  </div>
+                ) : null}
+              </form>
+            </div>
+
+            <div className="column right">
+              <h2>{t("config.preview")}</h2>
+              <div className="preview-container" ref={previewRef}>
+                {/* 模式分段控件与动作按钮嵌在预览卡片顶栏内 (原生 jse 菜单条在弹窗内已隐藏) */}
+                <ModalEditorBar
+                  mode={previewMode}
+                  onMode={showMode}
+                  onAction={(action) => previewEditorRef.current?.runMenuAction(action)}
+                />
+                <JsonEditor
+                  ref={previewEditorRef}
+                  content={previewContent}
+                  mode={previewMode}
+                  dark={dark}
+                  config={draft}
+                  parser={getParser(parserId, previewContent.length)}
+                  onChange={(content) => setPreviewContent(content)}
+                  onModeChange={(mode) => setPreviewMode(mode)}
+                />
               </div>
-            ) : null}
-          </form>
-        </div>
-
-        <div className="column right">
-          <h2>{t("config.preview")}</h2>
-          <div className="preview-container" ref={previewRef}>
-            {/* 模式分段控件与动作按钮嵌在预览卡片顶栏内 (原生 jse 菜单条在弹窗内已隐藏) */}
-            <ModalEditorBar
-              mode={previewMode}
-              onMode={showMode}
-              onAction={(action) => previewEditorRef.current?.runMenuAction(action)}
-            />
-            <JsonEditor
-              ref={previewEditorRef}
-              content={previewContent}
-              mode={previewMode}
-              dark={dark}
-              config={draft}
-              parser={getParser(parserId, previewContent.length)}
-              onChange={(content) => setPreviewContent(content)}
-              onModeChange={(mode) => setPreviewMode(mode)}
-            />
+            </div>
           </div>
-        </div>
-      </div>
 
-      <div className="modal-action-menu">
-        <GlassButton size="sm" variant="glass" onClick={onCancel}>
-          {t("config.cancel")}
-        </GlassButton>
-        <GlassButton size="sm" variant="filled" onClick={submit}>
-          {t("config.ok")}
-        </GlassButton>
-      </div>
+          <div className="modal-action-menu">
+            <GlassButton size="sm" variant="glass" onClick={beginClose}>
+              {t("config.cancel")}
+            </GlassButton>
+            <GlassButton size="sm" variant="filled" onClick={() => submit(beginClose)}>
+              {t("config.ok")}
+            </GlassButton>
+          </div>
+        </>
+      )}
     </Modal>
   );
 }

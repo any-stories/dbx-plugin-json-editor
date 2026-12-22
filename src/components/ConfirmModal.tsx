@@ -22,15 +22,26 @@ export function ConfirmModal({ title, message, confirmLabel, onConfirm, onClose 
   const t = useT();
   return (
     <Modal title={title} variant="confirm" onClose={onClose}>
-      <div className="modal-contents">{message}</div>
-      <div className="modal-action-menu">
-        <GlassButton size="sm" variant="glass" onClick={onClose}>
-          {t("confirm.cancel")}
-        </GlassButton>
-        <GlassButton size="sm" variant="filled" onClick={onConfirm}>
-          {confirmLabel}
-        </GlassButton>
-      </div>
+      {(beginClose) => (
+        <>
+          <div className="modal-contents">{message}</div>
+          <div className="modal-action-menu">
+            <GlassButton size="sm" variant="glass" onClick={beginClose}>
+              {t("confirm.cancel")}
+            </GlassButton>
+            <GlassButton
+              size="sm"
+              variant="filled"
+              onClick={() => {
+                onConfirm();
+                beginClose();
+              }}
+            >
+              {confirmLabel}
+            </GlassButton>
+          </div>
+        </>
+      )}
     </Modal>
   );
 }

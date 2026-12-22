@@ -111,104 +111,108 @@ export function JsonSchemaModal({
   }, [draft, otherPanelContent, t]);
   const schemaValid = schemaCheck.valid;
 
-  const apply = () => {
+  const apply = (beginClose: () => void) => {
     onOk(draft);
-    onClose();
+    beginClose();
   };
 
   return (
     <Modal title={t("schema.heading")} variant="schema" onClose={onClose}>
-      <p>{t("schema.forPanel", { panel: t(pane === "left" ? "schema.leftPanel" : "schema.rightPanel") })}</p>
-      <div className="contents">
-        {/* .toggle 三选一按钮组, 换成库的 GlassSegmented (与工具栏视图切换同组件) */}
-        <GlassSegmented
-          size="sm"
-          options={[t("schema.typeNone"), t("schema.typePanel"), t("schema.typeContent")]}
-          value={draft.type === "none" ? 0 : draft.type === "panel" ? 1 : 2}
-          onChange={(index) => {
-            if (index === 0) {
-              setDraft(NONE_SCHEMA);
-            } else if (index === 1) {
-              setDraft({ type: "panel", panelId: pane === "left" ? "right" : "left" });
-            } else {
-              // 切到内嵌类型: 仅在尚无内容 (空 / 占位 {}) 时预填示例, 避免冲掉用户已写的内容
-              setDraft((prev) =>
-                prev.type === "content" && prev.content.trim() !== "" && prev.content.trim() !== "{}"
-                  ? prev
-                  : { type: "content", content: EXAMPLE_SCHEMA }
-              );
-            }
-          }}
-          aria-label={t("schema.heading")}
-        />
+      {(beginClose) => (
+        <>
+          <p>{t("schema.forPanel", { panel: t(pane === "left" ? "schema.leftPanel" : "schema.rightPanel") })}</p>
+          <div className="contents">
+            {/* .toggle 三选一按钮组, 换成库的 GlassSegmented (与工具栏视图切换同组件) */}
+            <GlassSegmented
+              size="sm"
+              options={[t("schema.typeNone"), t("schema.typePanel"), t("schema.typeContent")]}
+              value={draft.type === "none" ? 0 : draft.type === "panel" ? 1 : 2}
+              onChange={(index) => {
+                if (index === 0) {
+                  setDraft(NONE_SCHEMA);
+                } else if (index === 1) {
+                  setDraft({ type: "panel", panelId: pane === "left" ? "right" : "left" });
+                } else {
+                  // 切到内嵌类型: 仅在尚无内容 (空 / 占位 {}) 时预填示例, 避免冲掉用户已写的内容
+                  setDraft((prev) =>
+                    prev.type === "content" && prev.content.trim() !== "" && prev.content.trim() !== "{}"
+                      ? prev
+                      : { type: "content", content: EXAMPLE_SCHEMA }
+                  );
+                }
+              }}
+              aria-label={t("schema.heading")}
+            />
 
-        {draft.type === "none" ? <div className="config">{t("schema.noneDescription")}</div> : null}
+            {draft.type === "none" ? <div className="config">{t("schema.noneDescription")}</div> : null}
 
-        {draft.type === "panel" ? (
-          <div className="config">
-            <p>{t("schema.panelDescription", { panel: otherPanelLabel })}</p>
-            <p>{t("schema.preview")}</p>
-            <div className="schema-panel-preview">
-              <JsonEditor
-                content={otherPanelContent}
-                mode="tree"
-                dark={dark}
-                config={config}
-                parser={getParser(config.parserId, otherPanelContent.length)}
-                readOnly
-                mainMenuBar={false}
-                navigationBar={false}
-                statusBar={false}
-              />
-            </div>
+            {draft.type === "panel" ? (
+              <div className="config">
+                <p>{t("schema.panelDescription", { panel: otherPanelLabel })}</p>
+                <p>{t("schema.preview")}</p>
+                <div className="schema-panel-preview">
+                  <JsonEditor
+                    content={otherPanelContent}
+                    mode="tree"
+                    dark={dark}
+                    config={config}
+                    parser={getParser(config.parserId, otherPanelContent.length)}
+                    readOnly
+                    mainMenuBar={false}
+                    navigationBar={false}
+                    statusBar={false}
+                  />
+                </div>
+              </div>
+            ) : null}
+
+            {draft.type === "content" ? (
+              <div className="config config-jsoneditor">
+                <p>{t("schema.contentDescription")}</p>
+                <p className="schema-example-hint">{t("schema.exampleHint")}</p>
+                <div className="schema-example-row">
+                  <GlassButton size="sm" variant="glass" onClick={insertExample}>
+                    {t("schema.insertExample")}
+                  </GlassButton>
+                </div>
+                <div className="text-schema">
+                  {/* 模式分段控件与动作按钮嵌在编辑器顶栏内 (原生 jse 菜单条在弹窗内已隐藏) */}
+                  <ModalEditorBar
+                    mode={contentMode}
+                    onMode={setContentMode}
+                    onAction={(action) => contentEditorRef.current?.runMenuAction(action)}
+                  />
+                  <JsonEditor
+                    ref={contentEditorRef}
+                    content={draft.content}
+                    mode={contentMode}
+                    dark={dark}
+                    config={config}
+                    parser={getParser(config.parserId, draft.content.length)}
+                    onChange={(content) => setDraft({ type: "content", content })}
+                  />
+                </div>
+              </div>
+            ) : null}
+
+            {!schemaValid ? (
+              <div className="error" title={schemaCheck.error ?? undefined}>
+                {t("schema.invalidJson")}
+                {schemaCheck.error ? <span className="schema-error-detail"> — {schemaCheck.error}</span> : null}
+              </div>
+            ) : null}
           </div>
-        ) : null}
 
-        {draft.type === "content" ? (
-          <div className="config config-jsoneditor">
-            <p>{t("schema.contentDescription")}</p>
-            <p className="schema-example-hint">{t("schema.exampleHint")}</p>
-            <div className="schema-example-row">
-              <GlassButton size="sm" variant="glass" onClick={insertExample}>
-                {t("schema.insertExample")}
-              </GlassButton>
-            </div>
-            <div className="text-schema">
-              {/* 模式分段控件与动作按钮嵌在编辑器顶栏内 (原生 jse 菜单条在弹窗内已隐藏) */}
-              <ModalEditorBar
-                mode={contentMode}
-                onMode={setContentMode}
-                onAction={(action) => contentEditorRef.current?.runMenuAction(action)}
-              />
-              <JsonEditor
-                ref={contentEditorRef}
-                content={draft.content}
-                mode={contentMode}
-                dark={dark}
-                config={config}
-                parser={getParser(config.parserId, draft.content.length)}
-                onChange={(content) => setDraft({ type: "content", content })}
-              />
-            </div>
+          <div className="modal-action-menu">
+            <GlassButton size="sm" variant="glass" onClick={beginClose}>
+              {t("schema.cancel")}
+            </GlassButton>
+            <GlassButton size="sm" variant="filled" disabled={!schemaValid} onClick={() => apply(beginClose)}>
+              {t("schema.ok")}
+            </GlassButton>
           </div>
-        ) : null}
-
-        {!schemaValid ? (
-          <div className="error" title={schemaCheck.error ?? undefined}>
-            {t("schema.invalidJson")}
-            {schemaCheck.error ? <span className="schema-error-detail"> — {schemaCheck.error}</span> : null}
-          </div>
-        ) : null}
-      </div>
-
-      <div className="modal-action-menu">
-        <GlassButton size="sm" variant="glass" onClick={onClose}>
-          {t("schema.cancel")}
-        </GlassButton>
-        <GlassButton size="sm" variant="filled" disabled={!schemaValid} onClick={apply}>
-          {t("schema.ok")}
-        </GlassButton>
-      </div>
+        </>
+      )}
     </Modal>
   );
 }
