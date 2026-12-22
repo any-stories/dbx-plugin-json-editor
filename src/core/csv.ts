@@ -8,9 +8,7 @@
  * 嵌套值在未展开时序列化为 JSON 字符串
  */
 
-export function isRecord(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === "object" && !Array.isArray(value);
-}
+import { isRecord } from "./guards";
 
 export type CsvDelimiter = "," | ";" | "\t" | " ";
 
@@ -275,7 +273,7 @@ function valueToCell(value: unknown): string {
     return "";
   }
   if (typeof value === "object") {
-    return JSON.stringify(value) ?? "";
+    return JSON.stringify(value);
   }
   return String(value);
 }

@@ -7,32 +7,8 @@
  */
 
 // diff-sequences 包 (Myers 线性空间 LCS)
-import * as diffSequencesNs from "diff-sequences";
-
-type DiffSequenceFn = (
-  aLength: number,
-  bLength: number,
-  isCommon: (aIndex: number, bIndex: number) => boolean,
-  foundSubsequence: (nCommon: number, aCommon: number, bCommon: number) => void
-) => void;
-
-// 双级回退取默认导出 (兼容 CJS __esModule 与原生 ESM 两种包装)
-function resolveDiffSequence(): DiffSequenceFn {
-  const ns = diffSequencesNs as unknown as Record<string, unknown>;
-  const candidates: unknown[] = [ns.default, ns];
-  for (const candidate of candidates) {
-    if (typeof candidate === "function") {
-      return candidate as DiffSequenceFn;
-    }
-    const nested = (candidate as { default?: unknown } | null)?.default;
-    if (typeof nested === "function") {
-      return nested as DiffSequenceFn;
-    }
-  }
-  throw new Error("diff-sequences: default export not found");
-}
-
-const diffSequences = resolveDiffSequence();
+import diffSequences from "diff-sequences";
+import { isRecord } from "./guards";
 
 export type JSONPath = Array<string | number>;
 export type DiffChangeType = "create" | "update" | "delete";
@@ -52,10 +28,6 @@ export interface ContentDiff {
   changes: DiffChange[];
 }
 
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
 // truthy 值经 valueOf 归一后比较
 // 原始值得值等值语义 (1 与 2 判异), 容器为引用比较 (必然判异, 由前置分支递归消费)
 function toComparable(value: unknown): unknown {
@@ -70,7 +42,7 @@ function isDeepEqual(a: unknown, b: unknown): boolean {
   if (Array.isArray(a) && Array.isArray(b)) {
     return a.length === b.length && a.every((item, index) => isDeepEqual(item, b[index]));
   }
-  if (isPlainObject(a) && isPlainObject(b)) {
+  if (isRecord(a) && isRecord(b)) {
     const keysA = Object.keys(a);
     return (
       keysA.length === Object.keys(b).length &&
@@ -137,7 +109,7 @@ function collectChanges(
     });
     return;
   }
-  if (isPlainObject(left) && isPlainObject(right)) {
+  if (isRecord(left) && isRecord(right)) {
     new Set(Object.keys(left).concat(Object.keys(right))).forEach((key) => {
       collectChanges(left[key], right[key], pathLeft.concat([key]), pathRight.concat([key]), changes);
     });
@@ -145,8 +117,7 @@ function collectChanges(
   }
   // truthy 值经 valueOf 归一后比较 (原始值等值语义, 容器为引用比较)
   if (toComparable(left) !== toComparable(right)) {
-    const involvesContainer =
-      Array.isArray(left) || isPlainObject(left) || Array.isArray(right) || isPlainObject(right);
+    const involvesContainer = Array.isArray(left) || isRecord(left) || Array.isArray(right) || isRecord(right);
     if (left !== undefined && right !== undefined && !involvesContainer) {
       changes.push({ change: "update", pathLeft, pathRight, valueLeft: left, valueRight: right });
     } else {
@@ -172,7 +143,7 @@ function forEachDeepPath(value: unknown, path: JSONPath, callback: (item: unknow
   callback(value, path);
   if (Array.isArray(value)) {
     value.forEach((item, index) => forEachDeepPath(item, path.concat([index]), callback));
-  } else if (isPlainObject(value)) {
+  } else if (isRecord(value)) {
     Object.keys(value).forEach((key) => forEachDeepPath(value[key], path.concat([key]), callback));
   }
 }
@@ -195,7 +166,7 @@ function buildDiffLeft(changes: DiffChange[]): ContentDiff["diffLeft"] {
         }
       });
       // 被删除容器的整个子树标记为 delete
-      if (change.change === "delete" && (Array.isArray(change.valueLeft) || isPlainObject(change.valueLeft))) {
+      if (change.change === "delete" && (Array.isArray(change.valueLeft) || isRecord(change.valueLeft))) {
         forEachDeepPath(change.valueLeft, pathLeft, (_item, itemPath) => {
           diffLeft[toPointer(itemPath)] = change.change;
         });
@@ -218,7 +189,7 @@ function buildDiffRight(changes: DiffChange[]): ContentDiff["diffRight"] {
         }
       });
       // 新建容器的整个子树标记为 create
-      if (change.change === "create" && (Array.isArray(change.valueRight) || isPlainObject(change.valueRight))) {
+      if (change.change === "create" && (Array.isArray(change.valueRight) || isRecord(change.valueRight))) {
         forEachDeepPath(change.valueRight, pathRight, (_item, itemPath) => {
           diffRight[toPointer(itemPath)] = change.change;
         });

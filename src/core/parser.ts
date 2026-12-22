@@ -19,7 +19,7 @@ const losslessParser: JSONParser = {
   parse: (text) => parseLossless(text),
   // 缩进档位必须透传: 编辑器的格式化 / 表格单元格 / 状态栏都通过 parser.stringify 的第三参指定缩进,
   // 丢参会退化成压缩输出 (表现为"格式化后反而变一行")
-  stringify: (value, _replacer, indentation) => stringifyLossless(value, null, indentation) ?? undefined
+  stringify: (value, _replacer, indentation) => stringifyLossless(value, null, indentation)
 };
 
 export function getParser(parserId: ParserId, contentLength: number): JSONParser {

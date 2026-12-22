@@ -361,6 +361,12 @@ body.jse-theme-dark .application-menu {
   );
 }
 
+.application-menu__brand:focus-visible {
+  outline: 2px solid var(--lg-accent-soft);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
 body.jse-theme-dark .application-menu__brand {
   /* 暗色更透: stop 透明度再降一档 */
   --brand-ink: linear-gradient(
@@ -382,6 +388,11 @@ body.jse-theme-dark .application-menu__brand {
   margin: -3px -1px;
   transform-origin: 50% 100%;
   cursor: pointer;
+}
+
+/* will-change 只在 Dock 弹簧运行期间挂到 11 个槽上, 收敛后由组件移除,
+   避免静止时长期占用合成层 */
+.application-menu__brand.is-docking .brand__slot {
   will-change: transform;
 }
 
@@ -548,19 +559,6 @@ body.jse-theme-dark .application-menu__brand {
   100% {
     transform: translate(var(--bx), calc(var(--rise) * -1)) scale(1.12);
     opacity: 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .brand__char,
-  .brand__slot::after {
-    transition: none;
-  }
-
-  .brand__shard,
-  .brand__bubble {
-    animation-duration: 1ms;
-    animation-delay: 0ms;
   }
 }
 

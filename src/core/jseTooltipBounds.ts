@@ -49,6 +49,7 @@ function clampTooltip(tip: HTMLElement): void {
  * 插入后在下一帧测量并平移. 返回卸载函数, 与 installJseContextMenuGuard 同一套生命周期.
  */
 export function installJseTooltipBounds(): () => void {
+  let frame = 0;
   const observer = new MutationObserver((records) => {
     let addedTip = false;
     for (const record of records) {
@@ -69,12 +70,17 @@ export function installJseTooltipBounds(): () => void {
       return;
     }
     // 等这一帧的样式与布局落定 (文案是 svelte 响应式写入的), 再量尺寸
-    requestAnimationFrame(() => {
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(() => {
+      frame = 0;
       for (const tip of document.querySelectorAll<HTMLElement>(TOOLTIP_SELECTOR)) {
         clampTooltip(tip);
       }
     });
   });
   observer.observe(document.body, { childList: true, subtree: true });
-  return () => observer.disconnect();
+  return () => {
+    observer.disconnect();
+    cancelAnimationFrame(frame);
+  };
 }

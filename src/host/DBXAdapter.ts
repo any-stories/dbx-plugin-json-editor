@@ -205,10 +205,13 @@ export const dbx = {
   async saveFileViaHost(fileName: string, content: string, mimeType: string): Promise<SaveOutcome> {
     if (!canHostSave || !host?.fileTransfer) return "unavailable";
     const ft = host.fileTransfer;
+    if (typeof ft.beginSave !== "function" || typeof ft.write !== "function" || typeof ft.finish !== "function") {
+      return "unavailable";
+    }
     let openedHandle: string | null = null;
     try {
       const bytes = new TextEncoder().encode(content);
-      const target = await ft.beginSave!({ name: fileName, contentType: mimeType, size: bytes.byteLength });
+      const target = await ft.beginSave({ name: fileName, contentType: mimeType, size: bytes.byteLength });
       if (target === null || !target?.handleId) return "canceled";
       openedHandle = target.handleId;
       const chunkSize = target.chunkBytes && target.chunkBytes > 0 ? target.chunkBytes : 256 * 1024;
@@ -218,7 +221,7 @@ export const dbx = {
         // base64 走普通 JSON-RPC, 不依赖 host.binary 二进制通道 (旧宿主未声明也不会安装失败).
         // offset 仍是原始文件字节偏移, 与 chunkBytes 语义一致.
         const base64 = bytesToBase64(chunk);
-        const result = await ft.write!(target.handleId, offset, base64);
+        const result = await ft.write(target.handleId, offset, base64);
         // 用宿主返回的 nextOffset 推进, 避免宿主对分块大小另有约束时空转
         const next =
           typeof result?.nextOffset === "number" && result.nextOffset > offset
@@ -227,7 +230,7 @@ export const dbx = {
         if (next <= offset) break;
         offset = next;
       }
-      await ft.finish!(target.handleId);
+      await ft.finish(target.handleId);
       openedHandle = null;
       return "host";
     } catch {
@@ -249,29 +252,29 @@ export const dbx = {
    * 全部失败返回 false, 由调用方给出失败提示.
    */
   async copyText(text: string): Promise<boolean> {
-    if (host && canHostClipboard) {
+    const currentHost = host;
+    if (currentHost !== null && canHostClipboard) {
       try {
-        if (typeof host.copy === "function") {
-          await host.copy(text);
+        if (typeof currentHost.copy === "function") {
+          await currentHost.copy(text);
           return true;
         }
-        if (typeof host.clipboard?.writeText === "function") {
-          await host.clipboard.writeText(text);
+        if (typeof currentHost.clipboard?.writeText === "function") {
+          await currentHost.clipboard.writeText(text);
           return true;
         }
       } catch {
-        // 宿主桥接失败继续尝试浏览器通道
+        // 宿主桥接失败: 沙箱内无浏览器剪贴板通道, 交由调用方提示
       }
+      return false;
     }
-    if (!host) {
-      try {
-        await navigator.clipboard.writeText(text);
-        return true;
-      } catch {
-        // 浏览器通道失败交由调用方提示
-      }
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      // 浏览器通道失败交由调用方提示
+      return false;
     }
-    return false;
   },
 
   /** 是否运行在宿主沙箱内 (有 dbxPlugin 注入). 用于决定是否尝试 <a download> */

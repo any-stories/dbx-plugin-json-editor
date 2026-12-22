@@ -16,16 +16,13 @@
  */
 
 import { ValidationSeverity, type JSONSchema, type ValidationError } from "vanilla-jsoneditor";
+import { isRecord } from "./guards";
 
 type JsonPath = string[];
 
 export type SchemaValidator = (json: unknown) => ValidationError[];
 
 const TYPE_NAMES = new Set(["string", "number", "integer", "boolean", "object", "array", "null"]);
-
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === "object" && !Array.isArray(value);
-}
 
 function jsonType(value: unknown): string {
   if (value === null) return "null";
@@ -75,10 +72,10 @@ function resolveLocalRef(ref: string, root: JSONSchema): JSONSchema | null {
     .map((segment) => segment.replace(/~1/g, "/").replace(/~0/g, "~"));
   let node: unknown = root;
   for (const segment of segments) {
-    if (!isPlainObject(node) || !Object.prototype.hasOwnProperty.call(node, segment)) return null;
+    if (!isRecord(node) || !Object.prototype.hasOwnProperty.call(node, segment)) return null;
     node = node[segment];
   }
-  return isPlainObject(node) ? (node as JSONSchema) : null;
+  return isRecord(node) ? (node as JSONSchema) : null;
 }
 
 const MAX_DEPTH = 64;
@@ -91,7 +88,7 @@ function validateNode(
   errors: ValidationError[],
   depth: number
 ): void {
-  if (depth > MAX_DEPTH || !isPlainObject(schema)) return;
+  if (depth > MAX_DEPTH || !isRecord(schema)) return;
 
   // $ref: draft-07 中同级关键字应被忽略, 直接校验引用目标
   if (typeof schema.$ref === "string") {
@@ -169,8 +166,8 @@ function validateNode(
   }
 
   // 对象约束
-  if (isPlainObject(value)) {
-    const properties = isPlainObject(schema.properties) ? (schema.properties as Record<string, JSONSchema>) : {};
+  if (isRecord(value)) {
+    const properties = isRecord(schema.properties) ? (schema.properties as Record<string, JSONSchema>) : {};
     if (Array.isArray(schema.required)) {
       for (const key of schema.required) {
         if (typeof key === "string" && !Object.prototype.hasOwnProperty.call(value, key)) {
@@ -183,7 +180,7 @@ function validateNode(
         validateNode(properties[key], value[key], [...path, key], root, errors, depth + 1);
       } else if (schema.additionalProperties === false) {
         errors.push(makeError(path, `should NOT have additional property: ${key}`));
-      } else if (isPlainObject(schema.additionalProperties)) {
+      } else if (isRecord(schema.additionalProperties)) {
         validateNode(schema.additionalProperties as JSONSchema, value[key], [...path, key], root, errors, depth + 1);
       }
     }
@@ -220,7 +217,7 @@ function validateNode(
           validateNode(itemSchema as JSONSchema, value[index], [...path, String(index)], root, errors, depth + 1);
         }
       });
-    } else if (isPlainObject(schema.items)) {
+    } else if (isRecord(schema.items)) {
       value.forEach((item, index) => {
         validateNode(schema.items as JSONSchema, item, [...path, String(index)], root, errors, depth + 1);
       });
@@ -247,7 +244,7 @@ function validateNode(
     }).length;
     if (matched !== 1) errors.push(makeError(path, "must match exactly one schema in oneOf"));
   }
-  if (isPlainObject(schema.not)) {
+  if (isRecord(schema.not)) {
     const subErrors: ValidationError[] = [];
     validateNode(schema.not as JSONSchema, value, path, root, subErrors, depth + 1);
     if (subErrors.length === 0) errors.push(makeError(path, "must NOT be valid according to schema in 'not'"));
@@ -266,7 +263,7 @@ export function createJsonSchemaValidator(schema: JSONSchema): SchemaValidator {
 // ---------- Schema 自身的结构校验 (配置页试编译) ----------
 
 function checkSchemaNode(node: unknown, pointer: string, root: JSONSchema): string | null {
-  if (!isPlainObject(node)) {
+  if (!isRecord(node)) {
     return `${pointer || "#"} must be an object`;
   }
 
@@ -323,7 +320,7 @@ function checkSchemaNode(node: unknown, pointer: string, root: JSONSchema): stri
   }
 
   for (const keyword of ["uniqueItems", "additionalProperties"] as const) {
-    if (node[keyword] !== undefined && typeof node[keyword] !== "boolean" && !isPlainObject(node[keyword])) {
+    if (node[keyword] !== undefined && typeof node[keyword] !== "boolean" && !isRecord(node[keyword])) {
       return `${pointer}.${keyword} must be a boolean or an object`;
     }
   }
@@ -331,7 +328,7 @@ function checkSchemaNode(node: unknown, pointer: string, root: JSONSchema): stri
   for (const keyword of ["properties", "patternProperties", "definitions", "$defs"] as const) {
     const group = node[keyword];
     if (group !== undefined) {
-      if (!isPlainObject(group)) return `${pointer}.${keyword} must be an object`;
+      if (!isRecord(group)) return `${pointer}.${keyword} must be an object`;
       for (const [key, sub] of Object.entries(group)) {
         const error = checkSchemaNode(sub, `${pointer}.${keyword}.${key}`, root);
         if (error !== null) return error;

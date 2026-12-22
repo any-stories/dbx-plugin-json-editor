@@ -2,10 +2,10 @@
  * 品牌字标: 可逐字点击的渐变文字
  */
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import type { CSSProperties, ReactElement } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import type { CSSProperties, ReactElement } from 'react';
 
-const LABEL = "JSON Editor";
+const LABEL = 'JSON Editor';
 /** 无后续点击多久后开始级联恢复 */
 const RESTORE_AFTER_MS = 1800;
 /** 级联恢复的收场时长 (最后一个字符弹回后再撤掉延迟状态) */
@@ -37,9 +37,7 @@ const SPRING_C = 23;
     用一阶低通 (时间常数 35ms) 平滑后再驱动高斯与锚点, 放大峰连续跟随 */
 const POINTER_TAU_S = 0.035;
 /** 可点击的字符下标 (空格不可点, 也不计入"全部点完") */
-const CLICKABLE = LABEL.split("").flatMap((ch, i) => (ch === " " ? [] : [i]));
-const REDUCED =
-  typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
+const CLICKABLE = LABEL.split('').flatMap((ch, i) => (ch === ' ' ? [] : [i]));
 
 /** 逐字静态度量 (自然布局, transform 不影响这些布局值):
     slot 盒与字符盒相对容器的位置/尺寸 */
@@ -89,7 +87,7 @@ interface Shard {
   delay: number;
 }
 
-type BubbleForm = "pop" | "foam";
+type BubbleForm = 'pop' | 'foam';
 
 /** 一颗泡泡: 起点 (容器内坐标) + 迸开/横漂/上升/尺寸/时长/形态 */
 interface Bubble {
@@ -141,6 +139,8 @@ export function BrandLogo({ onAllClicked }: BrandLogoProps): ReactElement {
   const lastTRef = useRef(0);
   /** 最近一帧布局快照 (点击碎片取当前可视盒用) */
   const frameRef = useRef<FrameLayout | null>(null);
+  /** 上一帧写入的各字 opacity, 值未变则不重写 inline 样式 */
+  const opacityRef = useRef<string[]>([]);
   /** NiceDay 回调走 ref, 父组件重渲染不会重置收尾定时器 */
   const onAllClickedRef = useRef(onAllClicked);
   /** NiceDay 卡片定时器: 独立于收尾 effect 的 cleanup (见 all-gone 分支) */
@@ -179,7 +179,7 @@ export function BrandLogo({ onAllClicked }: BrandLogoProps): ReactElement {
     // 玻璃栏左缘 (左缘渐隐的边界): 容器在栏内, 取相对坐标, 窗口变化由
     // resize measure
     const boxLeft = box.getBoundingClientRect().left;
-    const nav = box.closest(".application-menu__nav");
+    const nav = box.closest('.application-menu__nav');
     const navLeft = nav ? nav.getBoundingClientRect().left - boxLeft : -Infinity;
     metricsRef.current = {
       slotLefts,
@@ -191,7 +191,7 @@ export function BrandLogo({ onAllClicked }: BrandLogoProps): ReactElement {
       charWs,
       charHs,
       fs,
-      navLeft
+      navLeft,
     };
     const sp = springRef.current;
     if (sp.s.length !== n) {
@@ -201,12 +201,13 @@ export function BrandLogo({ onAllClicked }: BrandLogoProps): ReactElement {
     // 静止渐变: 整词宽 = 首字符左缘到末字符右缘, 逐字反向平移拼连续渐变
     const l0 = charLefts[0];
     const w = charLefts[n - 1] + charWs[n - 1] - l0;
-    box.style.setProperty("--brand-word-w", `${w}px`);
+    // 整词渐变宽是共用值, 写一次到容器由各字继承; 逐字只需写各自的切片偏移
+    box.style.setProperty('--brand-word-w', `${w}px`);
+    box.style.setProperty('--brand-bgw', `${w}px`);
     for (let i = 0; i < n; i += 1) {
       const slot = slotRefs.current[i];
       if (!slot) return;
-      slot.style.setProperty("--brand-bgw", `${w}px`);
-      slot.style.setProperty("--brand-bgx", `${-(charLefts[i] - l0)}px`);
+      slot.style.setProperty('--brand-bgx', `${-(charLefts[i] - l0)}px`);
     }
   }, []);
 
@@ -269,6 +270,8 @@ export function BrandLogo({ onAllClicked }: BrandLogoProps): ReactElement {
     const l0 = charVisLeft(0);
     const w = charVisLeft(n - 1) + m.charWs[n - 1] * sp.s[n - 1] - l0;
 
+    // 整词渐变宽共用, 只写容器一次由各字继承 (不再每字重复写 --brand-bgw)
+    containerRef.current?.style.setProperty('--brand-bgw', `${w.toFixed(2)}px`);
     for (let i = 0; i < n; i += 1) {
       const slot = slotRefs.current[i];
       if (!slot) continue;
@@ -277,14 +280,17 @@ export function BrandLogo({ onAllClicked }: BrandLogoProps): ReactElement {
       const cvis = visLefts[i] + (m.slotWs[i] * s) / 2;
       dx[i] = cvis - cbx;
       slot.style.transform = `translate3d(${dx[i].toFixed(2)}px,0,0) scale(${s.toFixed(4)})`;
-      slot.style.setProperty("--brand-bgw", `${w.toFixed(2)}px`);
-      slot.style.setProperty("--brand-bgx", `${(-(charVisLeft(i) - l0)).toFixed(2)}px`);
+      slot.style.setProperty('--brand-bgx', `${(-(charVisLeft(i) - l0)).toFixed(2)}px`);
       // 左缘渐隐: 字符可视左缘越过玻璃栏左缘的量, 在 DOCK_EDGE_FADE_PX 内
       // 逐字符平滑淡到全透明, 越界越多越透, 渐进隐没而非硬裁剪; 渐隐带约等于 nav
       // 到玻璃栏外缘的距离, 字符在栏外缘前就淡完, 不穿出. 越界随弹簧收回
-      // 连续消退, 恢复后清掉 inline opacity
+      // 连续消退, 恢复后清掉 inline opacity. 值未变则不重写, 省掉每帧写入
       const ov = m.navLeft - charVisLeft(i);
-      slot.style.opacity = ov > 0 ? Math.max(0, 1 - ov / DOCK_EDGE_FADE_PX).toFixed(3) : "";
+      const opacity = ov > 0 ? Math.max(0, 1 - ov / DOCK_EDGE_FADE_PX).toFixed(3) : '';
+      if (opacityRef.current[i] !== opacity) {
+        slot.style.opacity = opacity;
+        opacityRef.current[i] = opacity;
+      }
     }
     const frame: FrameLayout = { dx, s: sp.s.slice(), l0, w };
     frameRef.current = frame;
@@ -294,12 +300,16 @@ export function BrandLogo({ onAllClicked }: BrandLogoProps): ReactElement {
   /** Dock 帧循环: 高斯衰减目标 -> 每字符弹簧积分 -> 布局直写. 能量耗尽
       (且指针不在字标上) 后停在自然布局, 循环结束 */
   const ensureLoop = useCallback(() => {
-    if (rafRef.current || REDUCED || !metricsRef.current) return;
+    if (rafRef.current || !metricsRef.current) return;
+    containerRef.current?.classList.add('is-docking');
     lastTRef.current = performance.now();
     const step = (now: number) => {
       rafRef.current = 0;
       const m = metricsRef.current;
-      if (!m) return;
+      if (!m) {
+        containerRef.current?.classList.remove('is-docking');
+        return;
+      }
       const dt = Math.min(0.032, Math.max(0.001, (now - lastTRef.current) / 1000));
       lastTRef.current = now;
       const n = LABEL.length;
@@ -343,7 +353,10 @@ export function BrandLogo({ onAllClicked }: BrandLogoProps): ReactElement {
         }
       }
       layoutPass();
-      if (energy < 0.0015) return;
+      if (energy < 0.0015) {
+        containerRef.current?.classList.remove('is-docking');
+        return;
+      }
       rafRef.current = requestAnimationFrame(step);
     };
     rafRef.current = requestAnimationFrame(step);
@@ -359,17 +372,22 @@ export function BrandLogo({ onAllClicked }: BrandLogoProps): ReactElement {
       pointerXRef.current = clientX - box.getBoundingClientRect().left;
       ensureLoop();
     },
-    [ensureLoop]
+    [ensureLoop],
   );
 
   useLayoutEffect(() => {
+    let active = true;
+    const box = containerRef.current;
     measure();
-    document.fonts?.ready.then(measure).catch(() => undefined);
-    window.addEventListener("resize", measure);
+    // 字体晚解析触发的复测: 卸载后不再回调
+    void document.fonts?.ready.then(() => active && measure()).catch(() => undefined);
+    window.addEventListener('resize', measure);
     return () => {
-      window.removeEventListener("resize", measure);
+      active = false;
+      window.removeEventListener('resize', measure);
       cancelAnimationFrame(rafRef.current);
       rafRef.current = 0;
+      box?.classList.remove('is-docking');
       clearTimeout(eggTimerRef.current);
     };
   }, [measure]);
@@ -384,7 +402,7 @@ export function BrandLogo({ onAllClicked }: BrandLogoProps): ReactElement {
   useEffect(() => {
     if (gone.size === 0) return;
     const cascade = () => {
-      if (!REDUCED) setRestoring(true);
+      setRestoring(true);
       setGone(new Set());
     };
     if (CLICKABLE.every((i) => gone.has(i))) {
@@ -392,43 +410,37 @@ export function BrandLogo({ onAllClicked }: BrandLogoProps): ReactElement {
       // FINALE_EGG_DELAY_MS 后 NiceDay 卡片才出现
       const timers: number[] = [];
       timers.push(
-        window.setTimeout(
-          () => {
-            const box = containerRef.current;
-            if (box && !REDUCED) {
-              const w = box.offsetWidth;
-              const h = box.offsetHeight;
-              // foam 形: 整词范围里升起一泡沫更大的慢速泡泡
-              setBubbles(
-                Array.from({ length: 16 }, () => {
-                  const size = 6 + Math.random() * 8;
-                  return {
-                    id: nextIdRef.current++,
-                    x: 2 + Math.random() * Math.max(4, w - 4) - size / 2,
-                    y: h * 0.45 + Math.random() * h * 0.4,
-                    size,
-                    burstX: 0,
-                    burstY: 0,
-                    drift: (Math.random() - 0.5) * 24,
-                    rise: 42 + Math.random() * 20,
-                    dur: 1400 + Math.random() * 500,
-                    delay: Math.random() * 500,
-                    form: "foam" as BubbleForm
-                  };
-                })
-              );
-            }
-            cascade();
-          },
-          REDUCED ? 0 : FINALE_PAUSE_MS
-        )
+        window.setTimeout(() => {
+          const box = containerRef.current;
+          if (box) {
+            const w = box.offsetWidth;
+            const h = box.offsetHeight;
+            // foam 形: 整词范围里升起一泡沫更大的慢速泡泡
+            setBubbles(
+              Array.from({ length: 16 }, () => {
+                const size = 6 + Math.random() * 8;
+                return {
+                  id: nextIdRef.current++,
+                  x: 2 + Math.random() * Math.max(4, w - 4) - size / 2,
+                  y: h * 0.45 + Math.random() * h * 0.4,
+                  size,
+                  burstX: 0,
+                  burstY: 0,
+                  drift: (Math.random() - 0.5) * 24,
+                  rise: 42 + Math.random() * 20,
+                  dur: 1400 + Math.random() * 500,
+                  delay: Math.random() * 500,
+                  form: 'foam' as BubbleForm,
+                };
+              }),
+            );
+          }
+          cascade();
+        }, FINALE_PAUSE_MS),
       );
       // NiceDay 定时器放在 ref 里: cascade 清空 gone 会让本 effect 重跑并
       // 清掉 timers, NiceDay 卡片需在这之后 ~1.1s 才触发, 不能跟着被清掉
-      eggTimerRef.current = window.setTimeout(
-        () => onAllClickedRef.current?.(),
-        REDUCED ? 0 : FINALE_PAUSE_MS + FINALE_EGG_DELAY_MS
-      );
+      eggTimerRef.current = window.setTimeout(() => onAllClickedRef.current?.(), FINALE_PAUSE_MS + FINALE_EGG_DELAY_MS);
       return () => timers.forEach(clearTimeout);
     }
     const t = window.setTimeout(cascade, Math.max(250, lastClickRef.current + RESTORE_AFTER_MS - Date.now()));
@@ -439,7 +451,7 @@ export function BrandLogo({ onAllClicked }: BrandLogoProps): ReactElement {
   // (期间新点击会立即 setRestoring(false), 不阻塞交互)
   useEffect(() => {
     if (gone.size > 0 || !restoring) return;
-    const t = window.setTimeout(() => setRestoring(false), REDUCED ? 200 : RESTORE_SETTLE_MS);
+    const t = window.setTimeout(() => setRestoring(false), RESTORE_SETTLE_MS);
     return () => clearTimeout(t);
   }, [gone, restoring]);
 
@@ -451,10 +463,13 @@ export function BrandLogo({ onAllClicked }: BrandLogoProps): ReactElement {
       // 已消隐: 直接忽略 (槽上也设了 pointer-events:none). 必须在更新
       // lastClickRef / restoring 之前返回, 否则点击已消隐的槽位会一直顺延自动恢复
       if (gone.has(i)) return;
+      // 抢在级联收尾前重新点击: 取消待触发的 NiceDay, 避免彩蛋按旧定时弹出
+      clearTimeout(eggTimerRef.current);
+      eggTimerRef.current = 0;
       lastClickRef.current = Date.now();
       setRestoring(false);
       const box = containerRef.current;
-      if (box && !REDUCED) {
+      if (box) {
         // Dock 反馈: 给该字符弹簧一个向上冲量 (确保循环在跑)
         const sp = springRef.current;
         if (sp.v.length === LABEL.length) {
@@ -497,7 +512,7 @@ export function BrandLogo({ onAllClicked }: BrandLogoProps): ReactElement {
                   dy: Math.sin(angle) * dist * 0.85,
                   rot: (Math.random() - 0.5) * 150,
                   dur: 480 + Math.random() * 260,
-                  delay: Math.random() * 60
+                  delay: Math.random() * 60,
                 };
               })
             : [];
@@ -517,7 +532,7 @@ export function BrandLogo({ onAllClicked }: BrandLogoProps): ReactElement {
             rise: 22 + Math.random() * 14,
             dur: 700 + Math.random() * 320,
             delay: Math.random() * 120,
-            form: "pop" as BubbleForm
+            form: 'pop' as BubbleForm,
           };
         });
         setBubbles((prev) => [...prev, ...burst]);
@@ -528,7 +543,7 @@ export function BrandLogo({ onAllClicked }: BrandLogoProps): ReactElement {
         return next;
       });
     },
-    [gone, ensureLoop]
+    [gone, ensureLoop],
   );
 
   /** 基于当前帧可视盒的命中反解 (替代挂在被 transform 槽上的 onClick):
@@ -567,24 +582,43 @@ export function BrandLogo({ onAllClicked }: BrandLogoProps): ReactElement {
       if (best < 0 || bestDist > (m.slotWs[best] || 10)) return null;
       return best;
     },
-    [gone]
+    [gone],
   );
 
+  /** 键盘入口: 一次性消隐全部可点字符, 等价于逐字点完触发泡沫彩蛋.
+      复用了"全部点完"分支的泡沫与 NiceDay 收尾, 不逐字生成碎片 */
+  const revealAll = useCallback(() => {
+    clearTimeout(eggTimerRef.current);
+    eggTimerRef.current = 0;
+    lastClickRef.current = Date.now();
+    setRestoring(false);
+    setGone(new Set(CLICKABLE));
+  }, []);
+
   const slotStyle = (i: number): CSSProperties | undefined =>
-    restoring ? ({ "--brand-restore-delay": `${i * 45}ms` } as CSSProperties) : undefined;
+    restoring ? ({ '--brand-restore-delay': `${i * 45}ms` } as CSSProperties) : undefined;
 
   return (
     <span
       ref={containerRef}
       className="application-menu__brand"
-      role="img"
+      role="button"
+      tabIndex={0}
       aria-label={LABEL}
+      onKeyDown={(event) => {
+        // 键盘触发彩蛋: Enter / Space, 避开输入法合成态
+        if (event.nativeEvent.isComposing) return;
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          revealAll();
+        }
+      }}
       onPointerEnter={(event) => {
-        if (REDUCED || event.pointerType === "touch") return;
+        if (event.pointerType === 'touch') return;
         trackPointer(event.clientX);
       }}
       onPointerMove={(event) => {
-        if (REDUCED || event.pointerType === "touch") return;
+        if (event.pointerType === 'touch') return;
         trackPointer(event.clientX);
       }}
       onPointerLeave={() => {
@@ -593,21 +627,21 @@ export function BrandLogo({ onAllClicked }: BrandLogoProps): ReactElement {
       }}
       onPointerDown={(event) => {
         // 只响应主键 (鼠标左键 / 触摸 / 笔), 其余按键不触发消隐
-        if (event.pointerType === "mouse" && event.button !== 0) return;
+        if (event.pointerType === 'mouse' && event.button !== 0) return;
         const i = hitTestChar(event.clientX, event.clientY);
         if (i === null) return;
         const el = slotRefs.current[i];
         if (el) onCharClick(i, el);
       }}
     >
-      {LABEL.split("").map((ch, i) => (
+      {LABEL.split('').map((ch, i) => (
         <span
           key={i}
           ref={(el) => {
             slotRefs.current[i] = el;
           }}
           aria-hidden="true"
-          className={`brand__slot${ch === " " ? " brand__slot--space" : ""}${gone.has(i) ? " is-gone" : ""}`}
+          className={`brand__slot${ch === ' ' ? ' brand__slot--space' : ''}${gone.has(i) ? ' is-gone' : ''}`}
           data-char={ch}
           style={slotStyle(i)}
         >
@@ -617,7 +651,7 @@ export function BrandLogo({ onAllClicked }: BrandLogoProps): ReactElement {
             }}
             className="brand__char"
           >
-            {ch === " " ? "\u00A0" : ch}
+            {ch === ' ' ? '\u00A0' : ch}
           </span>
         </span>
       ))}
@@ -636,11 +670,11 @@ export function BrandLogo({ onAllClicked }: BrandLogoProps): ReactElement {
               lineHeight: `${22 * s.scale}px`,
               backgroundSize: `${s.bgW}px 100%`,
               backgroundPosition: `${-s.bgX}px 0`,
-              "--sx": `${s.dx}px`,
-              "--sy": `${s.dy}px`,
-              "--rot": `${s.rot}deg`,
+              '--sx': `${s.dx}px`,
+              '--sy': `${s.dy}px`,
+              '--rot': `${s.rot}deg`,
               animationDuration: `${s.dur}ms`,
-              animationDelay: `${s.delay}ms`
+              animationDelay: `${s.delay}ms`,
             } as CSSProperties
           }
           onAnimationEnd={() => setShards((prev) => prev.filter((q) => q.id !== s.id))}
@@ -659,11 +693,11 @@ export function BrandLogo({ onAllClicked }: BrandLogoProps): ReactElement {
               top: b.y,
               width: b.size,
               height: b.size,
-              "--bx": `${b.burstX + b.drift}px`,
-              "--by": `${b.burstY}px`,
-              "--rise": `${b.rise}px`,
+              '--bx': `${b.burstX + b.drift}px`,
+              '--by': `${b.burstY}px`,
+              '--rise': `${b.rise}px`,
               animationDuration: `${b.dur}ms`,
-              animationDelay: `${b.delay}ms`
+              animationDelay: `${b.delay}ms`,
             } as CSSProperties
           }
           onAnimationEnd={() => setBubbles((prev) => prev.filter((q) => q.id !== b.id))}

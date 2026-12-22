@@ -3,7 +3,7 @@
  */
 
 import { dbx } from "../host/DBXAdapter";
-import { createDocument, maxNewDocumentNumber, refreshParse, type JsonDocument, type ViewMode } from "./document";
+import { createDocument, maxNewDocumentNumber, type JsonDocument, type ViewMode } from "./document";
 import {
   DEFAULT_EDITOR_CONFIG,
   isEditorConfig,
@@ -15,10 +15,10 @@ import { isSchemaConfig, NONE_SCHEMA, type SchemaConfig } from "./schema";
 import {
   DEFAULT_CSV_EXPORT_OPTIONS,
   DEFAULT_CSV_IMPORT_OPTIONS,
-  isRecord,
   type CsvExportOptions,
   type CsvImportOptions
 } from "./csv";
+import { isRecord } from "./guards";
 import { DOC_VALUE_LIMIT, SAMPLE_DOCUMENT_DATA } from "../config/constants";
 
 export type PaneKey = "left" | "right";
@@ -188,18 +188,15 @@ async function loadDocuments(metas: DocumentMeta[]): Promise<JsonDocument[]> {
   for (const meta of metas) {
     const content = await dbx.getStorageValue(`doc:${meta.id}`);
     const text = typeof content === "string" ? content : "";
-    docs.push(
-      refreshParse({
-        id: meta.id,
-        name: meta.name,
-        content: text,
-        isValid: false,
-        isDirty: false,
-        schema: meta.schema,
-        createdAt: meta.createdAt,
-        updatedAt: meta.updatedAt
-      })
-    );
+    docs.push({
+      id: meta.id,
+      name: meta.name,
+      content: text,
+      isDirty: false,
+      schema: meta.schema,
+      createdAt: meta.createdAt,
+      updatedAt: meta.updatedAt
+    });
   }
   return docs;
 }
@@ -336,9 +333,10 @@ export function toSnapshot(state: WorkspaceState): WorkspaceSnapshot {
   };
 }
 
-// 变更签名: 快照结构 + 各文档内容长度, 未变化时跳过写入
+// 变更签名: 快照结构 + 各文档完整内容, 未变化时跳过写入
+// 用内容而非长度: 等长替换且 updatedAt 同毫秒时, 长度签名会漏判导致持久化被跳过
 export function snapshotSignature(state: WorkspaceState): string {
-  return JSON.stringify(toSnapshot(state)) + state.documents.map((doc) => `${doc.id}:${doc.content.length}`).join("|");
+  return JSON.stringify([toSnapshot(state), state.documents.map((doc) => [doc.id, doc.content])]);
 }
 
 // 写入工作区: 快照 + 文档内容分片; 内容超限的分片跳过 (下次写入重试)
