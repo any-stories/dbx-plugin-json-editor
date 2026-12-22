@@ -13,6 +13,7 @@ import { Icon, type IconName } from "./Icon";
 import { useT } from "../i18n/useT";
 import type { EditorMenuAction } from "./EditorToolbar";
 import type { ViewMode } from "../core/document";
+import { shortcutParams, type ShortcutId } from "../core/shortcuts";
 
 // 顺序与主工具栏一致 (text / tree / table)
 const MODES: ViewMode[] = ["text", "tree", "table"];
@@ -29,6 +30,8 @@ interface BarButtonSpec {
   titleKey: string;
   /** 仅这些模式显示 (展开折叠只对 tree / table 有意义, 格式化只对 text) */
   modes?: ViewMode[];
+  /** tooltip 中的快捷键占位符 → 键位 id, 显示串由 keymap 按平台派生 */
+  shortcuts?: Record<string, ShortcutId>;
 }
 
 const BAR_BUTTONS: BarButtonSpec[] = [
@@ -46,9 +49,29 @@ const BAR_BUTTONS: BarButtonSpec[] = [
     titleKey: "editor.collapseAllTitle",
     modes: ["tree", "table"]
   },
-  { action: "format", icon: "alignLeft", labelKey: "editor.format", titleKey: "editor.formatTitle", modes: ["text"] },
-  { action: "compact", icon: "compact", labelKey: "editor.compact", titleKey: "editor.compactTitle", modes: ["text"] },
-  { action: "search", icon: "search", labelKey: "editor.search", titleKey: "editor.searchTitle" }
+  {
+    action: "format",
+    icon: "alignLeft",
+    labelKey: "editor.format",
+    titleKey: "editor.formatTitle",
+    modes: ["text"],
+    shortcuts: { shortcut: "formatted" }
+  },
+  {
+    action: "compact",
+    icon: "compact",
+    labelKey: "editor.compact",
+    titleKey: "editor.compactTitle",
+    modes: ["text"],
+    shortcuts: { shortcut: "minified" }
+  },
+  {
+    action: "search",
+    icon: "search",
+    labelKey: "editor.search",
+    titleKey: "editor.searchTitle",
+    shortcuts: { shortcut: "search" }
+  }
 ];
 
 interface ModalEditorBarProps {
@@ -80,7 +103,7 @@ export function ModalEditorBar({ mode, onMode, onAction, actions = true }: Modal
               key={spec.action}
               type="button"
               className="toolbar-button"
-              title={t(spec.titleKey)}
+              title={t(spec.titleKey, spec.shortcuts === undefined ? undefined : shortcutParams(spec.shortcuts))}
               aria-label={t(spec.labelKey)}
               onClick={() => onAction(spec.action)}
             >

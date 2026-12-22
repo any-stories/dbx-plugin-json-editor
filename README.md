@@ -82,18 +82,37 @@ During plugin development, DBX invokes the commands declared in `dbx-plugin.toml
 - **Save**: content is saved automatically; use `Ctrl+S` (or *Save now* in the panel menu) to persist immediately, or *Save to disk* to write a file.
 - **Configure the editor**: open *Settings → Configure editor* to change the font size, indentation (spaces or tabs), escaping of control/unicode characters, table-view column flattening, and the JSON parser (Auto, Native, or Lossless).
 
-### Keyboard shortcuts
+### **Keyboard shortcuts**
 
-| Shortcut | Action |
-| --- | --- |
-| `Ctrl+S` | Save now |
-| `Ctrl+N` | New document in the focused panel |
-| `Ctrl+Shift+F` | Format JSON |
-| `Ctrl+Shift+M` | Minify JSON |
-| `Ctrl+Shift+K` | Sort keys |
-| `Esc` | Exit full screen / close dialogs |
+Shortcuts are shown as Windows/Linux and macOS pairs, respectively.
 
-Additional text-mode editor bindings: `Ctrl+F` (search), `Ctrl+I` (format), `Ctrl+J` (smart format), `Ctrl+Shift+I` (compact), and `Ctrl+Z` / `Ctrl+Shift+Z` (undo / redo).
+| Shortcut                    | Action                                   |
+| --------------------------- | ---------------------------------------- |
+| `Ctrl+S` / `⌘S`             | Save now                                 |
+| `Ctrl+N` / `⌘N`             | New document in the focused panel        |
+| `Ctrl+Alt+L` / `⌘⌥L`        | Format JSON (Reformat Code)              |
+| `Ctrl+Shift+Alt+L` / `⌘⇧⌥L` | Smart format JSON (readable but compact) |
+| `Ctrl+Alt+M` / `⌘⌥M`        | Minify JSON                              |
+| `Ctrl+Alt+K` / `⌘⌥K`        | Sort object keys (shallow)               |
+| `Ctrl+Shift+Alt+K` / `⌘⇧⌥K` | Sort object keys deeply (recursive)      |
+| `Esc`                       | Exit full screen / close dialogs         |
+
+Text-mode editor bindings:
+
+| Shortcut               | Action  |
+| ---------------------- | ------- |
+| `Ctrl+F` / `⌘F`        | Search  |
+| `Ctrl+I` / `⌘I`        | Format  |
+| `Ctrl+Shift+I` / `⌘⇧I` | Compact |
+| `Ctrl+Z` / `⌘Z`        | Undo    |
+| `Ctrl+Shift+Z` / `⌘⇧Z` | Redo    |
+
+Key symbols:
+
+- `⌘` Command
+- `⌥` Option
+- `⇧` Shift
+- `⌃` Control
 
 ## Permissions
 

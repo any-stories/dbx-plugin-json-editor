@@ -1,30 +1,22 @@
 /**
  * JSON 文档模型
  *
- * 原始文本是唯一权威来源, 解析结果与错误定位按需派生
+ * 原始文本是唯一权威来源, 解析与错误定位由编辑器/调用方按需进行
  * 解析失败时保留原始输入, 保证非法 JSON 不会丢失
  * Document properties > Schema 配置 (JSON Schema 校验)
  */
 
+import naturalCompare from "natural-compare-lite";
+import { isRecord } from "./guards";
 import type { SchemaConfig } from "./schema";
 
 export type ViewMode = "tree" | "table" | "text";
-
-export interface JsonParseError {
-  message: string;
-  line?: number;
-  column?: number;
-  position?: number;
-}
 
 export interface JsonDocument {
   id: string;
   // null = 未命名 (文档在首次保存时才创建并命名, 名称按钮仅对已命名文档渲染)
   name: string | null;
   content: string;
-  parsedData?: unknown;
-  isValid: boolean;
-  error?: JsonParseError;
   isDirty: boolean;
   schema?: SchemaConfig;
   createdAt: number;
@@ -38,94 +30,69 @@ function nextId(): string {
   return `doc-${Date.now().toString(36)}-${idSeed}`;
 }
 
-// 从解析异常中提取位置信息, 兼容 V8 的 line/column 与纯 position 两种格式
-export function buildParseError(message: string, content: string): JsonParseError {
-  const error: JsonParseError = { message };
-  const lineColumn = /line (\d+) column (\d+)/.exec(message);
-  if (lineColumn) {
-    error.line = Number(lineColumn[1]);
-    error.column = Number(lineColumn[2]);
-    return error;
-  }
-  const position = /position (\d+)/.exec(message);
-  if (!position) {
-    return error;
-  }
-  const at = Number(position[1]);
-  error.position = at;
-  const before = content.slice(0, at);
-  const lines = before.split("\n");
-  error.line = lines.length;
-  error.column = (lines[lines.length - 1]?.length ?? 0) + 1;
-  return error;
-}
-
-export function refreshParse(doc: JsonDocument): JsonDocument {
-  if (doc.content.trim() === "") {
-    return { ...doc, parsedData: undefined, isValid: false, error: undefined };
-  }
-  try {
-    return { ...doc, parsedData: JSON.parse(doc.content), isValid: true, error: undefined };
-  } catch (cause) {
-    const message = cause instanceof Error ? cause.message : String(cause);
-    return { ...doc, parsedData: undefined, isValid: false, error: buildParseError(message, doc.content) };
-  }
-}
-
 // 新建文档内容为空串 (tree 模式渲染内置欢迎屏)
 export function createDocument(name: string | null, content = ""): JsonDocument {
   const now = Date.now();
-  const doc: JsonDocument = {
+  return {
     id: nextId(),
     name,
     content,
-    isValid: false,
     isDirty: false,
     createdAt: now,
     updatedAt: now
   };
-  return refreshParse(doc);
 }
 
 // 缩进取值: 正整数空格数或制表符 (Configuration > Indentation)
 export type IndentValue = number | "\t";
 
-function indentValue(indent: IndentValue): string | number {
-  return indent === "\t" ? indent : indent;
+// 键排序比较器: 与 JSE 原生 Sort 的 caseInsensitiveNaturalCompare 同语义
+// (大小写不敏感 + 自然排序, item2 排在 item10 前), 浅层与深度排序共用
+function compareKeys(a: string, b: string): number {
+  return naturalCompare(a.toLowerCase(), b.toLowerCase());
 }
 
 // 格式化与压缩统一走 JSON.parse + stringify, 失败时抛出由调用方定位
 export function formatJson(content: string, indent: IndentValue = 2): string {
-  return JSON.stringify(JSON.parse(content), null, indentValue(indent));
+  return JSON.stringify(JSON.parse(content), null, indent);
 }
 
 export function minifyJson(content: string): string {
   return JSON.stringify(JSON.parse(content));
 }
 
-// 按 key 深度升序排序, 数组保持原始顺序
+// 按 key 升序排序根对象, 数组与非对象原样保留 (与 JSE 原生 Sort 弹框语义一致)
+export function sortJsonKeys(content: string, indent: IndentValue = 2): string {
+  const value: unknown = JSON.parse(content);
+  const source = isRecord(value) ? value : null;
+  if (source === null) {
+    return JSON.stringify(value, null, indent);
+  }
+  const sorted = Object.fromEntries(
+    Object.keys(source)
+      .sort(compareKeys)
+      .map((key): [string, unknown] => [key, source[key]])
+  );
+  return JSON.stringify(sorted, null, indent);
+}
+
+// 递归按 key 升序排序 (数组保序), 与浅层排序的区别是会深入嵌套对象
 export function sortKeysDeep(value: unknown): unknown {
   if (Array.isArray(value)) {
     return value.map((item) => sortKeysDeep(item));
   }
-  if (value !== null && typeof value === "object") {
-    const source = value as Record<string, unknown>;
-    return Object.keys(source)
-      .sort(compareKeysAscending)
-      .reduce<Record<string, unknown>>((sorted, key) => {
-        sorted[key] = sortKeysDeep(source[key]);
-        return sorted;
-      }, {});
+  if (isRecord(value)) {
+    return Object.fromEntries(
+      Object.keys(value)
+        .sort(compareKeys)
+        .map((key): [string, unknown] => [key, sortKeysDeep(value[key])])
+    );
   }
   return value;
 }
 
-function compareKeysAscending(a: string, b: string): number {
-  return a < b ? -1 : a > b ? 1 : 0;
-}
-
-export function sortJsonKeys(content: string, indent: IndentValue = 2): string {
-  return JSON.stringify(sortKeysDeep(JSON.parse(content)), null, indentValue(indent));
+export function sortJsonKeysDeep(content: string, indent: IndentValue = 2): string {
+  return JSON.stringify(sortKeysDeep(JSON.parse(content)), null, indent);
 }
 
 // Smart format: 容器内条目全为基础值时保持单行 (不超过 maxLineLength), 其余展开缩进
@@ -150,7 +117,7 @@ function stringifySmart(value: unknown, depth: number, maxLineLength: number): s
       return "[]";
     }
     if (value.every(isPrimitive)) {
-      const single = withinLineLength(JSON.stringify(value) ?? "[]", maxLineLength);
+      const single = withinLineLength(JSON.stringify(value), maxLineLength);
       if (single !== null) {
         return single;
       }

@@ -2,14 +2,13 @@
  * 编辑器工具栏: 取代 vanilla-jsoneditor 自带菜单条
  */
 
-import { useMemo, useSyncExternalStore, type ReactElement } from "react";
-import { GlassMenu, GlassSegmented } from "@zakisheriff/liquid-glass";
-import type { MenuButton } from "vanilla-jsoneditor";
+import { type ReactElement } from "react";
+import { GlassSegmented } from "@zakisheriff/liquid-glass";
 import { Icon, type IconName } from "./Icon";
-import { flattenContextMenuItems } from "./EditorContextMenu";
 import { useT } from "../i18n/useT";
 import type { ViewMode } from "../core/document";
-import { closeContextMenu, getToolbarMenuItems, subscribeContextMenu, type MenuAnchor } from "../core/jseContextMenu";
+import { shortcutParams, type ShortcutId } from "../core/shortcuts";
+import type { MenuAnchor } from "../jse/model/menu";
 
 /** 可委托给编辑器原生菜单按钮的动作 (类名后缀 jse-<action>) */
 export type EditorMenuAction =
@@ -47,6 +46,8 @@ interface ToolButtonSpec {
   action?: EditorMenuAction;
   /** 不含当前模式时隐藏 (格式化仅 text) */
   modes?: ViewMode[];
+  /** tooltip 中的快捷键占位符 → 键位 id, 显示串由 keymap 按平台派生 */
+  shortcuts?: Record<string, ShortcutId>;
 }
 
 /** 菜单条的动作分组, 组间以分隔线区隔 */
@@ -80,7 +81,8 @@ const TOOLBAR_BUTTONS: Array<Array<ToolButtonSpec>> = [
       labelKey: "editor.format",
       titleKey: "editor.formatTitle",
       action: "format",
-      modes: ["text"]
+      modes: ["text"],
+      shortcuts: { shortcut: "formatted" }
     },
     {
       key: "format-smart",
@@ -88,7 +90,8 @@ const TOOLBAR_BUTTONS: Array<Array<ToolButtonSpec>> = [
       labelKey: "editor.formatSmart",
       titleKey: "editor.formatSmartTitle",
       action: "format-smart",
-      modes: ["text"]
+      modes: ["text"],
+      shortcuts: { shortcut: "smartFormatted" }
     },
     {
       key: "compact",
@@ -96,14 +99,29 @@ const TOOLBAR_BUTTONS: Array<Array<ToolButtonSpec>> = [
       labelKey: "editor.compact",
       titleKey: "editor.compactTitle",
       action: "compact",
-      modes: ["text"]
+      modes: ["text"],
+      shortcuts: { shortcut: "minified" }
     }
   ],
   [
     // sort / transform / 搜索为通用动作, 上下文菜单仅 tree 与 table
-    { key: "sort", icon: "sortAsc", labelKey: "editor.sort", titleKey: "editor.sortTitle", action: "sort" },
+    {
+      key: "sort",
+      icon: "sortAsc",
+      labelKey: "editor.sort",
+      titleKey: "editor.sortTitle",
+      action: "sort",
+      shortcuts: { shallow: "keysSorted", deep: "keysSortedDeep" }
+    },
     { key: "transform", icon: "wand", labelKey: "editor.transform", titleKey: "editor.transformTitle" },
-    { key: "search", icon: "search", labelKey: "editor.search", titleKey: "editor.searchTitle", action: "search" },
+    {
+      key: "search",
+      icon: "search",
+      labelKey: "editor.search",
+      titleKey: "editor.searchTitle",
+      action: "search",
+      shortcuts: { shortcut: "search" }
+    },
     {
       key: "context-menu",
       icon: "more",
@@ -114,63 +132,24 @@ const TOOLBAR_BUTTONS: Array<Array<ToolButtonSpec>> = [
     }
   ],
   [
-    { key: "undo", icon: "undo", labelKey: "editor.undo", titleKey: "editor.undoTitle", action: "undo" },
-    { key: "redo", icon: "redo", labelKey: "editor.redo", titleKey: "editor.redoTitle", action: "redo" }
+    {
+      key: "undo",
+      icon: "undo",
+      labelKey: "editor.undo",
+      titleKey: "editor.undoTitle",
+      action: "undo",
+      shortcuts: { shortcut: "undo" }
+    },
+    {
+      key: "redo",
+      icon: "redo",
+      labelKey: "editor.redo",
+      titleKey: "editor.redoTitle",
+      action: "redo",
+      shortcuts: { shortcut: "redo" }
+    }
   ]
 ];
-
-/**
- * 工具栏 "打开所选内容的上下文菜单" 按钮: 直接用库的 GlassMenu (触发器 + 菜单一体),
- * 菜单项仍由 jse 按当前选中内容生成, 按下时先同步取一次,
- * 存成 items-only 状态 (mount=false), 随后库自己的 onClick 展开时读到的就是最新一份.
- * 没有选中内容时阻止这次展开, 由调用方提示 "请先选择一项内容".
- */
-function runToolbarMenuAction(button: MenuButton): void {
-  button.onClick(new MouseEvent("click"));
-  closeContextMenu();
-}
-
-function ToolbarContextMenu({
-  label,
-  title,
-  onOpen
-}: {
-  label: string;
-  title: string;
-  onOpen: (anchor: MenuAnchor) => boolean;
-}): ReactElement {
-  // store 缓存最近一份 items-only 菜单, 引用稳定; 展开期间切到别的菜单也不会让列表闪空
-  const rawItems = useSyncExternalStore(subscribeContextMenu, getToolbarMenuItems);
-  const items = useMemo(() => flattenContextMenuItems(rawItems, runToolbarMenuAction), [rawItems]);
-
-  return (
-    <span
-      className="toolbar-context-menu-host"
-      title={title}
-      onClickCapture={(event) => {
-        const box = event.currentTarget.getBoundingClientRect();
-        const ok = onOpen({ left: box.left, top: box.bottom + 2, width: box.width, height: 0 });
-        if (!ok) {
-          // 捕获阶段截断: 库的触发器收不到 onClick, 不会展开一个空菜单.
-          // 用 click 而不是 pointerdown: 键盘 (Enter / Space) 激活同样经过这里,
-          // 且 jse 的 onRenderContextMenu 是同步回调, 同一次事件里菜单项已写进 store
-          event.preventDefault();
-          event.stopPropagation();
-        }
-      }}
-    >
-      <GlassMenu
-        icon={<Icon name="more" />}
-        items={items}
-        aria-label={label}
-        align="start"
-        size="sm"
-        width={232}
-        className="toolbar-context-menu ctx-menu-surface"
-      />
-    </span>
-  );
-}
 
 export function EditorToolbar({
   mode,
@@ -209,15 +188,9 @@ export function EditorToolbar({
             {visible.map((spec) => {
               const inText = mode === "text";
               const label = t(inText && spec.textLabelKey ? spec.textLabelKey : spec.labelKey);
-              const title = t(inText && spec.textTitleKey ? spec.textTitleKey : spec.titleKey);
-              return spec.key === "context-menu" ? (
-                <ToolbarContextMenu
-                  key={spec.key}
-                  label={label}
-                  title={title}
-                  onOpen={(anchor) => onAction("context-menu", anchor)}
-                />
-              ) : (
+              const titleKey = inText && spec.textTitleKey ? spec.textTitleKey : spec.titleKey;
+              const title = t(titleKey, spec.shortcuts === undefined ? undefined : shortcutParams(spec.shortcuts));
+              return (
                 <button
                   key={spec.key}
                   type="button"
