@@ -9,10 +9,10 @@
  * parserId 决定编辑器使用的 JSON 解析器: auto 按文档体量在 lossless 与 native 间自动选择
  */
 
-export type ParserId = "auto" | "native" | "lossless";
+export type ParserId = 'auto' | 'native' | 'lossless';
 
 // 制表符缩进取值 (字符串 "\t"), 空格缩进为正整数空格数
-export type IndentValue = number | "\t";
+export type IndentValue = number | '\t';
 
 export interface EditorConfig {
   fontSize: string;
@@ -27,26 +27,26 @@ export interface EditorConfig {
 
 // useConfig 默认值
 export const DEFAULT_EDITOR_CONFIG: EditorConfig = {
-  fontSize: "14px",
+  fontSize: '14px',
   indentation: 2,
   tabSize: 4,
   maxLineLength: 80,
   escapeControlCharacters: false,
   escapeUnicodeCharacters: false,
   flattenColumns: true,
-  parserId: "lossless"
+  parserId: 'lossless',
 };
 
 // Configuration 弹框校验文案
 export const FONT_SIZE_ERROR_MESSAGE =
   'Error: invalid font size. Must be an integer number between 10 and 99 with an optional suffix "px" or "pt".';
-export const POSITIVE_INTEGER_ERROR_MESSAGE = "Error: value must be a positive integer number";
+export const POSITIVE_INTEGER_ERROR_MESSAGE = 'Error: value must be a positive integer number';
 
 const FONT_SIZE_PATTERN = /^(\d+)(px|pt)?$/;
 
 // 正整数校验: NaN / 非有限 / 非整数 / 非正数均不合法
 export function isPositiveInteger(value: unknown): value is number {
-  return typeof value === "number" && !isNaN(value) && isFinite(value) && value > 0 && Math.round(value) === value;
+  return typeof value === 'number' && !isNaN(value) && isFinite(value) && value > 0 && Math.round(value) === value;
 }
 
 // 字号解析: 返回 10-99 的整数, 不合法返回 null
@@ -80,7 +80,7 @@ export function validateEditorConfig(config: EditorConfig): ConfigValidationErro
   if (parseFontSize(config.fontSize) === null) {
     errors.fontSize = FONT_SIZE_ERROR_MESSAGE;
   }
-  if (config.indentation !== "\t" && !isPositiveInteger(config.indentation)) {
+  if (config.indentation !== '\t' && !isPositiveInteger(config.indentation)) {
     errors.indentation = POSITIVE_INTEGER_ERROR_MESSAGE;
   }
   if (!isPositiveInteger(config.maxLineLength)) {
@@ -90,23 +90,23 @@ export function validateEditorConfig(config: EditorConfig): ConfigValidationErro
 }
 
 function isParserId(value: unknown): value is ParserId {
-  return value === "auto" || value === "native" || value === "lossless";
+  return value === 'auto' || value === 'native' || value === 'lossless';
 }
 
 // 快照反序列化的结构校验: 任一字段不合法即回退默认值
 export function isEditorConfig(value: unknown): value is EditorConfig {
-  if (value === null || typeof value !== "object") {
+  if (value === null || typeof value !== 'object') {
     return false;
   }
   const config = value as Partial<EditorConfig>;
   return (
     parseFontSize(String(config.fontSize)) !== null &&
-    (config.indentation === "\t" || isPositiveInteger(config.indentation)) &&
+    (config.indentation === '\t' || isPositiveInteger(config.indentation)) &&
     isPositiveInteger(config.tabSize) &&
     isPositiveInteger(config.maxLineLength) &&
-    typeof config.escapeControlCharacters === "boolean" &&
-    typeof config.escapeUnicodeCharacters === "boolean" &&
-    typeof config.flattenColumns === "boolean" &&
+    typeof config.escapeControlCharacters === 'boolean' &&
+    typeof config.escapeUnicodeCharacters === 'boolean' &&
+    typeof config.flattenColumns === 'boolean' &&
     isParserId(config.parserId)
   );
 }

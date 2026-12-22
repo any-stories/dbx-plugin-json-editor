@@ -6,9 +6,9 @@
  * 拖拽逻辑由 App 的 startResize 回调注入, 本组件只负责展示
  */
 
-import type { PointerEvent, Ref, ReactElement } from "react";
-import { Icon } from "./Icon";
-import { useT } from "../i18n/useT";
+import type { PointerEvent, Ref, ReactElement } from 'react';
+import { Icon } from './Icon';
+import { useT } from '../i18n/useT';
 
 interface SplitterProps {
   bothVisible: boolean;
@@ -20,7 +20,7 @@ interface SplitterProps {
 
 export function Splitter({ bothVisible, leftVisible, innerRef, onDragStart }: SplitterProps): ReactElement {
   const t = useT();
-  const icon = bothVisible ? "moreVertical" : leftVisible ? "chevronLeft" : "chevronRight";
+  const icon = bothVisible ? 'moreVertical' : leftVisible ? 'chevronLeft' : 'chevronRight';
   return (
     <div
       ref={innerRef}
@@ -28,7 +28,7 @@ export function Splitter({ bothVisible, leftVisible, innerRef, onDragStart }: Sp
       onPointerDown={onDragStart}
       role="separator"
       aria-orientation="vertical"
-      title={t("actions.splitter")}
+      title={t('actions.splitter')}
     >
       <div className="draggable-splitter-icon">
         <Icon name={icon} />

@@ -9,10 +9,10 @@
  * 严格同步
  */
 
-import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 
 const REDUCED =
-  typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
+  typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
 
 /** 全局统一的出场淡出时长 */
 export const MODAL_FADE_OUT_MS = REDUCED ? 1 : 260;
@@ -45,7 +45,7 @@ export function useModalFade(rootRef: RefObject<HTMLElement | null>, onClose: ()
         window.clearTimeout(timerRef.current);
       }
     },
-    []
+    [],
   );
 
   const beginClose = useCallback(() => {
@@ -69,10 +69,10 @@ export function useModalFade(rootRef: RefObject<HTMLElement | null>, onClose: ()
       return;
     }
     // 起点取当前计算值
-    const anim = root.animate([{ opacity: getComputedStyle(root).opacity }, { opacity: "0" }], {
+    const anim = root.animate([{ opacity: getComputedStyle(root).opacity }, { opacity: '0' }], {
       duration: MODAL_FADE_OUT_MS,
-      easing: "ease-in",
-      fill: "forwards"
+      easing: 'ease-in',
+      fill: 'forwards',
     });
     timerRef.current = window.setTimeout(finish, MODAL_FADE_OUT_MS + 120);
     anim.finished.then(finish, finish);

@@ -14,15 +14,15 @@ import {
   useState,
   type MouseEvent,
   type ReactElement,
-  type ReactNode
-} from "react";
-import { GlassButton } from "@zakisheriff/liquid-glass";
-import { Icon } from "./Icon";
-import { Modal } from "./Modal";
-import { GlassMenu, type GlassMenuEntry } from "./GlassMenu";
-import { useT } from "../i18n/useT";
-import { dbx } from "../host/DBXAdapter";
-import type { JSONParser, QueryLanguage } from "vanilla-jsoneditor";
+  type ReactNode,
+} from 'react';
+import { GlassButton } from '@zakisheriff/liquid-glass';
+import { Icon } from './Icon';
+import { Modal } from './Modal';
+import { GlassMenu, type GlassMenuEntry } from './GlassMenu';
+import { useT } from '../i18n/useT';
+import { dbx } from '../host/DBXAdapter';
+import type { JSONParser, QueryLanguage } from 'vanilla-jsoneditor';
 
 interface TransformModalProps {
   /** 源面板文档的 JSON 值 */
@@ -42,13 +42,13 @@ function createDefaultQuery(language: QueryLanguage, json: unknown): string {
   try {
     return language.createQuery(json, {});
   } catch {
-    return "";
+    return '';
   }
 }
 
 function stringifyResult(value: unknown): string {
   if (value === undefined) {
-    return "";
+    return '';
   }
   const text = JSON.stringify(value, null, 2);
   return text === undefined ? String(value) : text;
@@ -56,15 +56,15 @@ function stringifyResult(value: unknown): string {
 
 // 语言的 description 是带 <p> / <a> / <code> 的 HTML 片段; 这里用 DOMParser 解析后
 // 只把白名单标签映射成 React 元素, 不走 dangerouslySetInnerHTML; 非法 href 降级为纯文本
-const DESCRIPTION_TAGS = new Set(["p", "code", "em", "strong", "br", "ul", "ol", "li"]);
+const DESCRIPTION_TAGS = new Set(['p', 'code', 'em', 'strong', 'br', 'ul', 'ol', 'li']);
 
 function parseDescription(html: string): Document {
-  return new DOMParser().parseFromString(html, "text/html");
+  return new DOMParser().parseFromString(html, 'text/html');
 }
 
 /** 菜单 title 只能放纯文本; 走 DOM 文本节点而不是正则剥标签 */
 function plainText(html: string): string {
-  return (parseDescription(html).body.textContent ?? "").replace(/\s+/g, " ").trim();
+  return (parseDescription(html).body.textContent ?? '').replace(/\s+/g, ' ').trim();
 }
 
 /** 安全 href: 仅允许 http/https 绝对地址, 其余降级为不带链接的文本 */
@@ -74,7 +74,7 @@ function safeHref(value: string | null): string | null {
   }
   try {
     const url = new URL(value, window.location.href);
-    return url.protocol === "http:" || url.protocol === "https:" ? url.href : null;
+    return url.protocol === 'http:' || url.protocol === 'https:' ? url.href : null;
   } catch {
     return null;
   }
@@ -82,7 +82,7 @@ function safeHref(value: string | null): string | null {
 
 function renderDescriptionNode(node: Node, key: string, inHost: boolean, linkTitle: string | null): ReactNode {
   if (node.nodeType === Node.TEXT_NODE) {
-    return node.textContent ?? "";
+    return node.textContent ?? '';
   }
   if (node.nodeType !== Node.ELEMENT_NODE) {
     return null;
@@ -90,10 +90,10 @@ function renderDescriptionNode(node: Node, key: string, inHost: boolean, linkTit
   const element = node as Element;
   const tag = element.tagName.toLowerCase();
   const children = Array.from(element.childNodes).map((child, index) =>
-    renderDescriptionNode(child, `${key}-${index}`, inHost, linkTitle)
+    renderDescriptionNode(child, `${key}-${index}`, inHost, linkTitle),
   );
-  if (tag === "a") {
-    const href = safeHref(element.getAttribute("href"));
+  if (tag === 'a') {
+    const href = safeHref(element.getAttribute('href'));
     if (href === null) {
       return <>{children}</>;
     }
@@ -101,9 +101,9 @@ function renderDescriptionNode(node: Node, key: string, inHost: boolean, linkTit
       <a
         key={key}
         href={href}
-        title={linkTitle ?? element.getAttribute("title") ?? undefined}
-        target={inHost ? undefined : "_blank"}
-        rel={inHost ? undefined : "noopener noreferrer"}
+        title={linkTitle ?? element.getAttribute('title') ?? undefined}
+        target={inHost ? undefined : '_blank'}
+        rel={inHost ? undefined : 'noopener noreferrer'}
       >
         {children}
       </a>
@@ -123,16 +123,16 @@ export function TransformModal({
   parser,
   onApply,
   onClose,
-  onNotify
+  onNotify,
 }: TransformModalProps): ReactElement {
   const t = useT();
   const [languageId, setLanguageId] = useState(initialLanguageId);
   const language = useMemo(
     () => languages.find((entry) => entry.id === languageId) ?? languages[0],
-    [languages, languageId]
+    [languages, languageId],
   );
   const [query, setQuery] = useState(() => createDefaultQuery(language, json));
-  const [result, setResult] = useState("");
+  const [result, setResult] = useState('');
   const [error, setError] = useState<string | null>(null);
   // 语言切换时重置查询, 但初次挂载不覆盖用户可能已输入的默认查询
   const mountedRef = useRef(false);
@@ -148,7 +148,7 @@ export function TransformModal({
   useEffect(() => {
     const timer = window.setTimeout(() => {
       // 空查询即恒等变换 (JSON Query 的默认查询就是空串), 预览直接呈现源文档
-      if (query.trim() === "") {
+      if (query.trim() === '') {
         setResult(stringifyResult(json));
         setError(null);
         return;
@@ -158,7 +158,7 @@ export function TransformModal({
         setResult(stringifyResult(transformed));
         setError(null);
       } catch (err) {
-        setResult("");
+        setResult('');
         setError(err instanceof Error ? err.message : String(err));
       }
     }, 160);
@@ -172,7 +172,7 @@ export function TransformModal({
     // 悬浮提示用纯文本简介 (去掉 description 里的 HTML 标签)
     title: plainText(entry.description),
     checked: entry.id === language.id,
-    onSelect: () => setLanguageId(entry.id)
+    onSelect: () => setLanguageId(entry.id),
   }));
 
   const apply = (beginClose: () => void) => {
@@ -189,9 +189,9 @@ export function TransformModal({
   const descriptionNodes = useMemo(
     () =>
       Array.from(parseDescription(language.description).body.childNodes).map((node, index) =>
-        renderDescriptionNode(node, `desc-${index}`, inHost, inHost ? t("transform.copyLinkTitle") : null)
+        renderDescriptionNode(node, `desc-${index}`, inHost, inHost ? t('transform.copyLinkTitle') : null),
       ),
-    [language, inHost, t]
+    [language, inHost, t],
   );
 
   // 插件内: 点击外链不导航 (沙箱内也打不开), 复制链接地址到剪贴板, 由通知条反馈结果;
@@ -201,28 +201,28 @@ export function TransformModal({
     if (!inHost || !(event.target instanceof Element)) {
       return;
     }
-    const anchor = event.target.closest("a");
+    const anchor = event.target.closest('a');
     if (anchor === null) {
       return;
     }
     event.preventDefault();
-    const url = anchor.getAttribute("href") ?? "";
+    const url = anchor.getAttribute('href') ?? '';
     dbx
       .copyText(url)
       .then((copied) => {
-        onNotify(t(copied ? "transform.linkCopied" : "transform.linkCopyFailed"));
+        onNotify(t(copied ? 'transform.linkCopied' : 'transform.linkCopyFailed'));
       })
       .catch(() => {
-        onNotify(t("transform.linkCopyFailed"));
+        onNotify(t('transform.linkCopyFailed'));
       });
   };
 
   return (
-    <Modal title={t("transform.title")} variant="transform" onClose={onClose}>
+    <Modal title={t('transform.title')} variant="transform" onClose={onClose}>
       {(beginClose) => (
         <>
           <div className="transform-toolbar">
-            <span className="transform-toolbar-label">{t("transform.language")}</span>
+            <span className="transform-toolbar-label">{t('transform.language')}</span>
             <GlassMenu
               trigger={
                 <>
@@ -230,7 +230,7 @@ export function TransformModal({
                 </>
               }
               triggerClassName="modal-select"
-              triggerTitle={t("transform.languageTitle")}
+              triggerTitle={t('transform.languageTitle')}
               entries={languageItems}
               align="start"
               minWidth={220}
@@ -239,10 +239,10 @@ export function TransformModal({
             <GlassButton
               size="sm"
               variant="glass"
-              title={t("transform.resetTitle")}
+              title={t('transform.resetTitle')}
               onClick={() => setQuery(createDefaultQuery(language, json))}
             >
-              {t("transform.reset")}
+              {t('transform.reset')}
             </GlassButton>
           </div>
           {/* 当前查询语言的用法说明 (换语言即时跟随); 插件内点击外链复制链接, 插件外新标签打开 */}
@@ -251,33 +251,33 @@ export function TransformModal({
           </div>
           <div className="transform-columns">
             <div className="transform-pane">
-              <div className="transform-pane-header">{t("transform.query")}</div>
+              <div className="transform-pane-header">{t('transform.query')}</div>
               <textarea
                 className="transform-query"
                 value={query}
                 spellCheck={false}
-                aria-label={t("transform.query")}
-                placeholder={t("transform.queryPlaceholder")}
+                aria-label={t('transform.query')}
+                placeholder={t('transform.queryPlaceholder')}
                 onChange={(event) => setQuery(event.target.value)}
               />
             </div>
             <div className="transform-pane">
-              <div className="transform-pane-header">{t("transform.result")}</div>
+              <div className="transform-pane-header">{t('transform.result')}</div>
               {error === null ? (
                 <pre className="transform-result">
-                  {result === "" ? <span className="transform-empty">{t("transform.noResult")}</span> : result}
+                  {result === '' ? <span className="transform-empty">{t('transform.noResult')}</span> : result}
                 </pre>
               ) : (
-                <pre className="transform-result error">{t("transform.errorPrefix", { message: error })}</pre>
+                <pre className="transform-result error">{t('transform.errorPrefix', { message: error })}</pre>
               )}
             </div>
           </div>
           <div className="modal-action-menu">
             <GlassButton size="sm" variant="glass" onClick={beginClose}>
-              {t("transform.cancel")}
+              {t('transform.cancel')}
             </GlassButton>
             <GlassButton size="sm" variant="filled" disabled={error !== null} onClick={() => apply(beginClose)}>
-              {t("transform.apply")}
+              {t('transform.apply')}
             </GlassButton>
           </div>
         </>

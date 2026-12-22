@@ -19,10 +19,10 @@ import {
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactElement,
-  type ReactNode
-} from "react";
-import { createPortal } from "react-dom";
-import { GlassButton, createSpring, haptic, springFrom, usePress, type SpringConfig } from "@zakisheriff/liquid-glass";
+  type ReactNode,
+} from 'react';
+import { createPortal } from 'react-dom';
+import { GlassButton, createSpring, haptic, springFrom, usePress, type SpringConfig } from '@zakisheriff/liquid-glass';
 
 const OPEN = springFrom(0.36, 0.74);
 const CLOSE = springFrom(0.42, 0.66);
@@ -65,10 +65,10 @@ export interface LiquidGlassMenuProps {
   triggerClassName?: string;
   items: LiquidGlassMenuItem[];
   /** 触发器与浮层的无障碍名称 */
-  "aria-label": string;
+  'aria-label': string;
   /** 浮层从触发器哪一侧展开, 默认 end (右) */
-  align?: "start" | "end";
-  size?: "sm" | "md" | "lg";
+  align?: 'start' | 'end';
+  size?: 'sm' | 'md' | 'lg';
   /** 浮层宽度, 默认 230 */
   width?: number;
   check?: ReactNode;
@@ -99,16 +99,16 @@ export function LiquidGlassMenu({
   triggerTitle,
   triggerClassName,
   items,
-  "aria-label": ariaLabel,
-  align = "end",
-  size = "md",
+  'aria-label': ariaLabel,
+  align = 'end',
+  size = 'md',
   width = 230,
   check,
   className,
   open: openProp,
   onOpenChange,
   clampToViewport = false,
-  portalSurface = false
+  portalSurface = false,
 }: LiquidGlassMenuProps): ReactElement {
   const [internalOpen, setInternalOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
@@ -131,7 +131,7 @@ export function LiquidGlassMenu({
         setInternalOpen(next);
       }
     },
-    [isControlled, onOpenChange]
+    [isControlled, onOpenChange],
   );
 
   usePress(surfaceRef, { grow: 0.035, lean: 6, stretch: 0.1, disabled: !mounted });
@@ -184,7 +184,7 @@ export function LiquidGlassMenu({
     surface.style.width = `${W}px`;
     surface.style.height = `${H}px`;
 
-    const end = align === "end";
+    const end = align === 'end';
     const box = { cw: w, ch: h, r: h / 2 };
     let scaleNow = 1;
     let closing = false;
@@ -195,7 +195,7 @@ export function LiquidGlassMenu({
       const bottom = Math.max(0, H - box.ch / k);
       content.style.clipPath =
         box.cw >= W - 0.5 && box.ch >= H - 0.5 && k === 1
-          ? ""
+          ? ''
           : `inset(0 ${end ? 0 : right}px ${bottom}px ${end ? right : 0}px round ${box.r / k}px)`;
     };
 
@@ -215,7 +215,7 @@ export function LiquidGlassMenu({
       const k = clamp(p / (closing ? 0.7 : 0.35), 0, 1);
       panel.style.opacity = String(closing ? Math.min(1, k * 1.4) : k);
       button.style.opacity = String(1 - k);
-      button.style.scale = closing && p < -5e-4 ? `${1 - p * 0.6} ${1 + p * 1.2}` : "";
+      button.style.scale = closing && p < -5e-4 ? `${1 - p * 0.6} ${1 + p * 1.2}` : '';
     };
 
     const reveal = (q: number): void => {
@@ -223,9 +223,9 @@ export function LiquidGlassMenu({
       const blur = 9 * (1 - t) ** 2.5;
       content.style.opacity = String(t);
       scaleNow = t < 0.999 ? 0.82 + 0.18 * t : 1;
-      content.style.scale = scaleNow === 1 ? "" : String(scaleNow);
+      content.style.scale = scaleNow === 1 ? '' : String(scaleNow);
       clipContent();
-      content.style.filter = blur > 0.05 ? `blur(${blur.toFixed(2)}px)` : "none";
+      content.style.filter = blur > 0.05 ? `blur(${blur.toFixed(2)}px)` : 'none';
     };
 
     shape(0);
@@ -233,8 +233,8 @@ export function LiquidGlassMenu({
     const shapeSpring = createSpring(0, OPEN, (p, velocity) => {
       shape(p);
       if (springRef.current?.target === 0 && p === 0 && velocity === 0) {
-        button.style.opacity = "";
-        button.style.scale = "";
+        button.style.opacity = '';
+        button.style.scale = '';
         setMounted(false);
       }
     });
@@ -257,11 +257,11 @@ export function LiquidGlassMenu({
       },
       set(target, instant) {
         closing = target === 0;
-        surface.style.pointerEvents = closing ? "none" : "";
+        surface.style.pointerEvents = closing ? 'none' : '';
         fadeSpring.tune(target !== 0 ? FADE : FADE_OUT);
         fadeSpring.set(target, instant);
         shapeSpring.set(target, instant);
-      }
+      },
     };
     springRef.current = spring;
     spring.set(1);
@@ -270,8 +270,8 @@ export function LiquidGlassMenu({
     return () => {
       spring.stop();
       springRef.current = null;
-      button.style.opacity = "";
-      button.style.scale = "";
+      button.style.opacity = '';
+      button.style.scale = '';
     };
   }, [mounted, align, width, portalSurface]);
 
@@ -292,11 +292,11 @@ export function LiquidGlassMenu({
       host.style.width = `${rect.width}px`;
       host.style.height = `${rect.height}px`;
     };
-    window.addEventListener("resize", reposition);
-    window.addEventListener("scroll", reposition, true);
+    window.addEventListener('resize', reposition);
+    window.addEventListener('scroll', reposition, true);
     return () => {
-      window.removeEventListener("resize", reposition);
-      window.removeEventListener("scroll", reposition, true);
+      window.removeEventListener('resize', reposition);
+      window.removeEventListener('scroll', reposition, true);
     };
   }, [mounted, portalSurface]);
 
@@ -325,7 +325,7 @@ export function LiquidGlassMenu({
         applied.dx = dx;
         applied.dy = dy;
         // 只平移浮层, 不平移触发器 (usePress 写的是 scale/translate, 与 transform 不冲突)
-        surface.style.transform = dx === 0 && dy === 0 ? "" : `translate(${Math.round(dx)}px, ${Math.round(dy)}px)`;
+        surface.style.transform = dx === 0 && dy === 0 ? '' : `translate(${Math.round(dx)}px, ${Math.round(dy)}px)`;
       }
       if (performance.now() - start < 1200) {
         frame = requestAnimationFrame(tick);
@@ -334,7 +334,7 @@ export function LiquidGlassMenu({
     frame = requestAnimationFrame(tick);
     return () => {
       cancelAnimationFrame(frame);
-      surface.style.transform = "";
+      surface.style.transform = '';
     };
   }, [mounted, clampToViewport]);
 
@@ -350,15 +350,15 @@ export function LiquidGlassMenu({
     let held: number | null = null;
     let hot: HTMLElement | null = null;
     const itemAt = (x: number, y: number): HTMLElement | null =>
-      document.elementFromPoint(x, y)?.closest<HTMLElement>(".lg-menu__item:not(:disabled)") ?? null;
+      document.elementFromPoint(x, y)?.closest<HTMLElement>('.lg-menu__item:not(:disabled)') ?? null;
     const light = (next: HTMLElement | null): void => {
       if (next === hot) {
         return;
       }
-      hot?.removeAttribute("data-active");
+      hot?.removeAttribute('data-active');
       hot = next;
       if (hot !== null) {
-        hot.setAttribute("data-active", "");
+        hot.setAttribute('data-active', '');
         haptic();
       }
     };
@@ -403,17 +403,17 @@ export function LiquidGlassMenu({
         event.preventDefault();
       }
     };
-    surface.addEventListener("pointerdown", down);
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", up);
-    window.addEventListener("pointercancel", cancel);
-    surface.addEventListener("touchmove", hold, { passive: false });
+    surface.addEventListener('pointerdown', down);
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', cancel);
+    surface.addEventListener('touchmove', hold, { passive: false });
     return () => {
-      surface.removeEventListener("pointerdown", down);
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", up);
-      window.removeEventListener("pointercancel", cancel);
-      surface.removeEventListener("touchmove", hold);
+      surface.removeEventListener('pointerdown', down);
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', cancel);
+      surface.removeEventListener('touchmove', hold);
     };
   }, [mounted, items, requestOpen]);
 
@@ -431,35 +431,35 @@ export function LiquidGlassMenu({
       }
     };
     const key = (event: KeyboardEvent): void => {
-      if (event.key === "Escape") {
+      if (event.key === 'Escape') {
         requestOpen(false);
         triggerRef.current?.focus({ preventScroll: true });
       }
     };
-    document.addEventListener("pointerdown", outside, true);
-    window.addEventListener("keydown", key);
+    document.addEventListener('pointerdown', outside, true);
+    window.addEventListener('keydown', key);
     return () => {
-      document.removeEventListener("pointerdown", outside, true);
-      window.removeEventListener("keydown", key);
+      document.removeEventListener('pointerdown', outside, true);
+      window.removeEventListener('keydown', key);
     };
   }, [open, requestOpen]);
 
   // 键盘导航
   const onContentKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>): void => {
-    if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) {
+    if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
       return;
     }
-    const buttons = Array.from(contentRef.current?.querySelectorAll<HTMLButtonElement>("button:not(:disabled)") ?? []);
+    const buttons = Array.from(contentRef.current?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)') ?? []);
     if (buttons.length === 0) {
       return;
     }
     const current = document.activeElement instanceof HTMLButtonElement ? buttons.indexOf(document.activeElement) : -1;
     const next =
-      event.key === "Home"
+      event.key === 'Home'
         ? 0
-        : event.key === "End"
+        : event.key === 'End'
           ? buttons.length - 1
-          : (current + (event.key === "ArrowDown" ? 1 : -1) + buttons.length) % buttons.length;
+          : (current + (event.key === 'ArrowDown' ? 1 : -1) + buttons.length) % buttons.length;
     event.preventDefault();
     buttons[next]?.focus({ preventScroll: true });
   };
@@ -475,7 +475,7 @@ export function LiquidGlassMenu({
       <button
         ref={triggerRef}
         type="button"
-        className={`glass-menu-trigger ${triggerClassName ?? ""}`.trim()}
+        className={`glass-menu-trigger ${triggerClassName ?? ''}`.trim()}
         title={triggerTitle}
         aria-label={ariaLabel}
         aria-haspopup="menu"
@@ -510,10 +510,10 @@ export function LiquidGlassMenu({
           <button
             key={item.id ?? index}
             type="button"
-            role={item.checked === undefined ? "menuitem" : "menuitemradio"}
+            role={item.checked === undefined ? 'menuitem' : 'menuitemradio'}
             aria-checked={item.checked}
             className="lg-menu__item"
-            data-destructive={item.destructive ? "" : undefined}
+            data-destructive={item.destructive ? '' : undefined}
             data-index={index}
             disabled={item.disabled}
             onClick={(event) => {
@@ -534,7 +534,7 @@ export function LiquidGlassMenu({
   if (portalSurface) {
     return (
       <>
-        <span ref={anchorRef} className={["lg-menu-anchor", className].filter(Boolean).join(" ")} data-align={align}>
+        <span ref={anchorRef} className={['lg-menu-anchor', className].filter(Boolean).join(' ')} data-align={align}>
           {triggerNode}
         </span>
         {mounted
@@ -544,18 +544,18 @@ export function LiquidGlassMenu({
                 className="glass-menu-portal-host"
                 data-align={align}
                 style={{
-                  position: "fixed",
+                  position: 'fixed',
                   left: 0,
                   top: 0,
                   width: 0,
                   height: 0,
                   zIndex: 1200,
-                  fontFamily: "var(--main-font-family)"
+                  fontFamily: 'var(--main-font-family)',
                 }}
               >
                 {surfaceNode}
               </div>,
-              document.body
+              document.body,
             )
           : null}
       </>
@@ -563,7 +563,7 @@ export function LiquidGlassMenu({
   }
 
   return (
-    <span ref={anchorRef} className={["lg-menu-anchor", className].filter(Boolean).join(" ")} data-align={align}>
+    <span ref={anchorRef} className={['lg-menu-anchor', className].filter(Boolean).join(' ')} data-align={align}>
       {triggerNode}
       {surfaceNode}
     </span>

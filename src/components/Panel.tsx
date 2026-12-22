@@ -2,12 +2,12 @@
  * 面板容器
  */
 
-import { useRef, type DragEvent, type ReactElement, type ReactNode } from "react";
-import { useRefraction } from "@zakisheriff/liquid-glass";
-import { useT } from "../i18n/useT";
+import { useRef, type DragEvent, type ReactElement, type ReactNode } from 'react';
+import { useRefraction } from '@zakisheriff/liquid-glass';
+import { useT } from '../i18n/useT';
 
 interface PanelProps {
-  pane: "left" | "right";
+  pane: 'left' | 'right';
   /** 内联宽度: flex: `${ratio} 1 0%`, 一侧收起时比例为 0 */
   flex: string;
   /** 比例逼近端点时的淡出系数, 由 splitter 拖拽/收起的同一比例推导 */
@@ -40,13 +40,13 @@ export function Panel({
   onDragLeave,
   onDropFile,
   menu,
-  children
+  children,
 }: PanelProps): ReactElement {
   const t = useT();
   const panelRef = useRef<HTMLElement>(null);
   // surface 形状与 GlassCard 同参数 (bezel 16 / thickness 22): 折射集中在圆角边沿
   // resizing 时 enabled=false: 库会移除内联折射变量, backdrop-filter 退回纯模糊
-  useRefraction(panelRef, { kind: "surface", bezel: 16, thickness: 22 }, !resizing);
+  useRefraction(panelRef, { kind: 'surface', bezel: 16, thickness: 22 }, !resizing);
   // 拖拽深度计数: dragenter/dragleave 在子元素间往返会成对触发, 计数归零才算真正离开
   const dragDepthRef = useRef(0);
   const handleDragEnter = () => {
@@ -75,7 +75,7 @@ export function Panel({
   return (
     <section
       ref={panelRef}
-      className={`lg-glass ${pane}-panel${focused ? " focus" : ""}${collapsed ? " is-collapsed" : ""}`}
+      className={`lg-glass ${pane}-panel${focused ? ' focus' : ''}${collapsed ? ' is-collapsed' : ''}`}
       style={{ flex, opacity }}
       onPointerDown={onFocusPane}
       onDragEnter={handleDragEnter}
@@ -87,11 +87,11 @@ export function Panel({
         <div className="file-drop">
           <div
             className={`file-drop-target${
-              dragging ? " file-drop-dragging-over-frame file-drop-dragging-over-target" : ""
+              dragging ? ' file-drop-dragging-over-frame file-drop-dragging-over-target' : ''
             }`}
           >
             <div className="drag-space-before" />
-            <div className="drag-info">{t("panel.dragInfo")}</div>
+            <div className="drag-info">{t('panel.dragInfo')}</div>
             <div className="drag-space-after" />
           </div>
         </div>

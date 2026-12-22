@@ -7,11 +7,11 @@
  */
 
 // diff-sequences 包 (Myers 线性空间 LCS)
-import diffSequences from "diff-sequences";
-import { isRecord } from "./guards";
+import diffSequences from 'diff-sequences';
+import { isRecord } from './guards';
 
 export type JSONPath = Array<string | number>;
-export type DiffChangeType = "create" | "update" | "delete";
+export type DiffChangeType = 'create' | 'update' | 'delete';
 
 export interface DiffChange {
   change: DiffChangeType;
@@ -23,8 +23,8 @@ export interface DiffChange {
 
 // svelte-jsoneditor diff 高亮所消费的内容差异结构
 export interface ContentDiff {
-  diffLeft: Record<string, DiffChangeType | "child-update">;
-  diffRight: Record<string, DiffChangeType | "child-update">;
+  diffLeft: Record<string, DiffChangeType | 'child-update'>;
+  diffRight: Record<string, DiffChangeType | 'child-update'>;
   changes: DiffChange[];
 }
 
@@ -32,7 +32,7 @@ export interface ContentDiff {
 // 原始值得值等值语义 (1 与 2 判异), 容器为引用比较 (必然判异, 由前置分支递归消费)
 function toComparable(value: unknown): unknown {
   const candidate = value as { valueOf?: unknown } | null | undefined;
-  return value && typeof candidate?.valueOf === "function" ? (candidate.valueOf as () => unknown).call(value) : value;
+  return value && typeof candidate?.valueOf === 'function' ? (candidate.valueOf as () => unknown).call(value) : value;
 }
 
 function isDeepEqual(a: unknown, b: unknown): boolean {
@@ -56,7 +56,7 @@ function isDeepEqual(a: unknown, b: unknown): boolean {
 function diffArrays(
   left: unknown[],
   right: unknown[],
-  emit: (change: DiffChangeType, indexLeft: number, indexRight: number) => void
+  emit: (change: DiffChangeType, indexLeft: number, indexRight: number) => void,
 ): void {
   let indexLeft = 0;
   let indexRight = 0;
@@ -65,16 +65,16 @@ function diffArrays(
   function onGap(aEnd: number, bEnd: number): void {
     const paired = Math.min(aEnd - indexLeft, bEnd - indexRight);
     for (let index = 0; index < paired; index += 1) {
-      emit("update", indexLeft, indexRight);
+      emit('update', indexLeft, indexRight);
       indexLeft += 1;
       indexRight += 1;
     }
     while (indexLeft < aEnd) {
-      emit("delete", indexLeft, indexRight);
+      emit('delete', indexLeft, indexRight);
       indexLeft += 1;
     }
     while (indexRight < bEnd) {
-      emit("create", indexLeft, indexRight);
+      emit('create', indexLeft, indexRight);
       indexRight += 1;
     }
   }
@@ -93,15 +93,15 @@ function collectChanges(
   right: unknown,
   pathLeft: JSONPath,
   pathRight: JSONPath,
-  changes: DiffChange[]
+  changes: DiffChange[],
 ): void {
   if (Array.isArray(left) && Array.isArray(right)) {
     diffArrays(left, right, (change, indexLeft, indexRight) => {
       const subPathLeft = pathLeft.concat([indexLeft]);
       const subPathRight = pathRight.concat([indexRight]);
-      if (change === "create") {
+      if (change === 'create') {
         changes.push({ change, pathRight: subPathRight, valueRight: right[indexRight] });
-      } else if (change === "update") {
+      } else if (change === 'update') {
         collectChanges(left[indexLeft], right[indexRight], subPathLeft, subPathRight, changes);
       } else {
         changes.push({ change, pathLeft: subPathLeft, valueLeft: left[indexLeft] });
@@ -119,13 +119,13 @@ function collectChanges(
   if (toComparable(left) !== toComparable(right)) {
     const involvesContainer = Array.isArray(left) || isRecord(left) || Array.isArray(right) || isRecord(right);
     if (left !== undefined && right !== undefined && !involvesContainer) {
-      changes.push({ change: "update", pathLeft, pathRight, valueLeft: left, valueRight: right });
+      changes.push({ change: 'update', pathLeft, pathRight, valueLeft: left, valueRight: right });
     } else {
       if (left !== undefined) {
-        changes.push({ change: "delete", pathLeft, valueLeft: left });
+        changes.push({ change: 'delete', pathLeft, valueLeft: left });
       }
       if (right !== undefined) {
-        changes.push({ change: "create", pathRight, valueRight: right });
+        changes.push({ change: 'create', pathRight, valueRight: right });
       }
     }
   }
@@ -150,23 +150,23 @@ function forEachDeepPath(value: unknown, path: JSONPath, callback: (item: unknow
 
 // JSON Pointer; onClassName 的路径映射也使用它
 export function toPointer(path: JSONPath): string {
-  return path.map((segment) => `/${String(segment).replace(/~/g, "~0").replace(/\//g, "~1")}`).join("");
+  return path.map((segment) => `/${String(segment).replace(/~/g, '~0').replace(/\//g, '~1')}`).join('');
 }
 
-function buildDiffLeft(changes: DiffChange[]): ContentDiff["diffLeft"] {
-  const diffLeft: ContentDiff["diffLeft"] = {};
+function buildDiffLeft(changes: DiffChange[]): ContentDiff['diffLeft'] {
+  const diffLeft: ContentDiff['diffLeft'] = {};
   for (const change of changes) {
-    if (change.change === "delete" || change.change === "update") {
+    if (change.change === 'delete' || change.change === 'update') {
       const pathLeft = change.pathLeft ?? [];
       diffLeft[toPointer(pathLeft)] = change.change;
       forEachParentPath(pathLeft, (parentPath) => {
         const pointer = toPointer(parentPath);
         if (diffLeft[pointer] === undefined) {
-          diffLeft[pointer] = "child-update";
+          diffLeft[pointer] = 'child-update';
         }
       });
       // 被删除容器的整个子树标记为 delete
-      if (change.change === "delete" && (Array.isArray(change.valueLeft) || isRecord(change.valueLeft))) {
+      if (change.change === 'delete' && (Array.isArray(change.valueLeft) || isRecord(change.valueLeft))) {
         forEachDeepPath(change.valueLeft, pathLeft, (_item, itemPath) => {
           diffLeft[toPointer(itemPath)] = change.change;
         });
@@ -176,20 +176,20 @@ function buildDiffLeft(changes: DiffChange[]): ContentDiff["diffLeft"] {
   return diffLeft;
 }
 
-function buildDiffRight(changes: DiffChange[]): ContentDiff["diffRight"] {
-  const diffRight: ContentDiff["diffRight"] = {};
+function buildDiffRight(changes: DiffChange[]): ContentDiff['diffRight'] {
+  const diffRight: ContentDiff['diffRight'] = {};
   for (const change of changes) {
-    if (change.change === "create" || change.change === "update") {
+    if (change.change === 'create' || change.change === 'update') {
       const pathRight = change.pathRight ?? [];
       diffRight[toPointer(pathRight)] = change.change;
       forEachParentPath(pathRight, (parentPath) => {
         const pointer = toPointer(parentPath);
         if (diffRight[pointer] === undefined) {
-          diffRight[pointer] = "child-update";
+          diffRight[pointer] = 'child-update';
         }
       });
       // 新建容器的整个子树标记为 create
-      if (change.change === "create" && (Array.isArray(change.valueRight) || isRecord(change.valueRight))) {
+      if (change.change === 'create' && (Array.isArray(change.valueRight) || isRecord(change.valueRight))) {
         forEachDeepPath(change.valueRight, pathRight, (_item, itemPath) => {
           diffRight[toPointer(itemPath)] = change.change;
         });
@@ -205,6 +205,6 @@ export function calculateDiff(left: unknown, right: unknown): ContentDiff {
   return {
     diffLeft: buildDiffLeft(changes),
     diffRight: buildDiffRight(changes),
-    changes
+    changes,
   };
 }

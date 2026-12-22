@@ -4,22 +4,22 @@
  * 从 App 抽出编排与条件渲染; 主控只负责状态与动作, 弹框之间的联动 (properties -> schema) 也留在宿主内.
  */
 
-import type { ReactElement } from "react";
-import { getParser } from "../core/parser";
-import { DEFAULT_QUERY_LANGUAGE_ID, QUERY_LANGUAGES } from "../core/queryLanguages";
-import { NONE_SCHEMA, type SchemaConfig } from "../core/schema";
-import type { JsonDocument } from "../core/document";
-import type { PaneKey } from "../core/workspace";
-import type { EditorConfig } from "../core/editorConfig";
-import type { CsvExportOptions, CsvImportOptions } from "../core/csv";
-import type { Translator } from "../i18n";
-import { ConfigurationModal } from "./ConfigurationModal";
-import { TransformModal } from "./TransformModal";
-import { DocumentPropertiesModal } from "./DocumentPropertiesModal";
-import { JsonSchemaModal } from "./JsonSchemaModal";
-import { CsvExportModal, CsvImportModal } from "./CsvModal";
-import { ConfirmModal } from "./ConfirmModal";
-import { NiceDayCard } from "./NiceDayCard";
+import type { ReactElement } from 'react';
+import { getParser } from '../core/parser';
+import { DEFAULT_QUERY_LANGUAGE_ID, QUERY_LANGUAGES } from '../core/queryLanguages';
+import { NONE_SCHEMA, type SchemaConfig } from '../core/schema';
+import type { JsonDocument } from '../core/document';
+import type { PaneKey } from '../core/workspace';
+import type { EditorConfig } from '../core/editorConfig';
+import type { CsvExportOptions, CsvImportOptions } from '../core/csv';
+import type { Translator } from '../i18n';
+import { ConfigurationModal } from './ConfigurationModal';
+import { TransformModal } from './TransformModal';
+import { DocumentPropertiesModal } from './DocumentPropertiesModal';
+import { JsonSchemaModal } from './JsonSchemaModal';
+import { CsvExportModal, CsvImportModal } from './CsvModal';
+import { ConfirmModal } from './ConfirmModal';
+import { NiceDayCard } from './NiceDayCard';
 
 interface TransformRequest {
   from: PaneKey;
@@ -109,7 +109,7 @@ export function DialogHost({
   newDocument,
   csvImport,
   csvExport,
-  niceDay
+  niceDay,
 }: DialogHostProps): ReactElement {
   // 回调闭包内不保留属性判空结果, 把参与判空的字段固化为局部常量
   const transformRequest = transform.request;
@@ -137,7 +137,7 @@ export function DialogHost({
           initialLanguageId={DEFAULT_QUERY_LANGUAGE_ID}
           parser={getParser(editorConfig.parserId, JSON.stringify(transformRequest.json).length)}
           onApply={(transformed) => {
-            const text = JSON.stringify(transformed, null, 2) ?? "";
+            const text = JSON.stringify(transformed, null, 2) ?? '';
             transform.onApply(transformRequest.to, text);
           }}
           onClose={transform.onClose}
@@ -174,9 +174,9 @@ export function DialogHost({
 
       {newDocumentPane !== null ? (
         <ConfirmModal
-          title={t("confirm.newDocumentTitle")}
-          message={t("message.newDocumentConfirm")}
-          confirmLabel={t("confirm.newDocument")}
+          title={t('confirm.newDocumentTitle')}
+          message={t('message.newDocumentConfirm')}
+          confirmLabel={t('confirm.newDocument')}
           onConfirm={() => newDocument.onConfirm(newDocumentPane)}
           onClose={newDocument.onClose}
         />

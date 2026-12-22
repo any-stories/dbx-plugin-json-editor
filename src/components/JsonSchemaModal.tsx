@@ -2,19 +2,19 @@
  * JSON Schema 弹框
  */
 
-import { useMemo, useRef, useState, type ReactElement } from "react";
-import { GlassButton, GlassSegmented } from "@zakisheriff/liquid-glass";
-import { Modal } from "./Modal";
-import { JsonEditor, type JsonEditorHandle } from "./JsonEditor";
-import { ModalEditorBar } from "./ModalEditorBar";
-import { useT } from "../i18n/useT";
-import { getParser } from "../core/parser";
-import type { SchemaConfig } from "../core/schema";
-import { compileSchemaError, NONE_SCHEMA } from "../core/schema";
-import type { JSONSchema } from "vanilla-jsoneditor";
-import type { PaneKey } from "../core/workspace";
-import type { EditorConfig } from "../core/editorConfig";
-import type { ViewMode } from "../core/document";
+import { useMemo, useRef, useState, type ReactElement } from 'react';
+import { GlassButton, GlassSegmented } from '@zakisheriff/liquid-glass';
+import { Modal } from './Modal';
+import { JsonEditor, type JsonEditorHandle } from './JsonEditor';
+import { ModalEditorBar } from './ModalEditorBar';
+import { useT } from '../i18n/useT';
+import { getParser } from '../core/parser';
+import type { SchemaConfig } from '../core/schema';
+import { compileSchemaError, NONE_SCHEMA } from '../core/schema';
+import type { JSONSchema } from 'vanilla-jsoneditor';
+import type { PaneKey } from '../core/workspace';
+import type { EditorConfig } from '../core/editorConfig';
+import type { ViewMode } from '../core/document';
 
 type SchemaConfigDraft = SchemaConfig;
 
@@ -73,19 +73,19 @@ export function JsonSchemaModal({
   config,
   dark,
   onOk,
-  onClose
+  onClose,
 }: JsonSchemaModalProps): ReactElement {
   const t = useT();
   // 内嵌类型默认填入示例 Schema (仅当原本为空 / 占位 {} 时), 否则保留用户已有内容
   const [draft, setDraft] = useState<SchemaConfigDraft>(() =>
-    initialSchema.type === "content" && (initialSchema.content.trim() === "" || initialSchema.content.trim() === "{}")
-      ? { type: "content", content: EXAMPLE_SCHEMA }
-      : initialSchema
+    initialSchema.type === 'content' && (initialSchema.content.trim() === '' || initialSchema.content.trim() === '{}')
+      ? { type: 'content', content: EXAMPLE_SCHEMA }
+      : initialSchema,
   );
   // 一键把示例 Schema 写回编辑器: 始终是覆盖, 方便用户随时参考格式
-  const insertExample = () => setDraft({ type: "content", content: EXAMPLE_SCHEMA });
+  const insertExample = () => setDraft({ type: 'content', content: EXAMPLE_SCHEMA });
   // 内嵌 Schema 编辑器的视图模式 (原生菜单条的模式组已隐藏, 由分段控件接管)
-  const [contentMode, setContentMode] = useState<ViewMode>("text");
+  const [contentMode, setContentMode] = useState<ViewMode>('text');
   // 内嵌 Schema 编辑器的原生菜单按钮委托入口
   const contentEditorRef = useRef<JsonEditorHandle>(null);
 
@@ -93,7 +93,7 @@ export function JsonSchemaModal({
   // 运行时崩溃的非法 Schema (type 非法 / $ref 无法解析 ...). 未知 format 走降级
   // warn, 不算错误. 对 panel 类型, Schema 来自对面面板内容, 同样校验.
   const schemaCheck = useMemo<{ valid: boolean; error: string | null }>(() => {
-    const text = draft.type === "content" ? draft.content : draft.type === "panel" ? otherPanelContent : null;
+    const text = draft.type === 'content' ? draft.content : draft.type === 'panel' ? otherPanelContent : null;
     if (text === null) {
       return { valid: true, error: null };
     }
@@ -103,8 +103,8 @@ export function JsonSchemaModal({
     } catch (error) {
       return { valid: false, error: error instanceof Error ? error.message : String(error) };
     }
-    if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
-      return { valid: false, error: t("schema.notObject") };
+    if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return { valid: false, error: t('schema.notObject') };
     }
     const compileError = compileSchemaError(parsed as JSONSchema);
     return { valid: compileError === null, error: compileError };
@@ -117,39 +117,39 @@ export function JsonSchemaModal({
   };
 
   return (
-    <Modal title={t("schema.heading")} variant="schema" onClose={onClose}>
+    <Modal title={t('schema.heading')} variant="schema" onClose={onClose}>
       {(beginClose) => (
         <>
-          <p>{t("schema.forPanel", { panel: t(pane === "left" ? "schema.leftPanel" : "schema.rightPanel") })}</p>
+          <p>{t('schema.forPanel', { panel: t(pane === 'left' ? 'schema.leftPanel' : 'schema.rightPanel') })}</p>
           <div className="contents">
             {/* .toggle 三选一按钮组, 换成库的 GlassSegmented (与工具栏视图切换同组件) */}
             <GlassSegmented
               size="sm"
-              options={[t("schema.typeNone"), t("schema.typePanel"), t("schema.typeContent")]}
-              value={draft.type === "none" ? 0 : draft.type === "panel" ? 1 : 2}
+              options={[t('schema.typeNone'), t('schema.typePanel'), t('schema.typeContent')]}
+              value={draft.type === 'none' ? 0 : draft.type === 'panel' ? 1 : 2}
               onChange={(index) => {
                 if (index === 0) {
                   setDraft(NONE_SCHEMA);
                 } else if (index === 1) {
-                  setDraft({ type: "panel", panelId: pane === "left" ? "right" : "left" });
+                  setDraft({ type: 'panel', panelId: pane === 'left' ? 'right' : 'left' });
                 } else {
                   // 切到内嵌类型: 仅在尚无内容 (空 / 占位 {}) 时预填示例, 避免冲掉用户已写的内容
                   setDraft((prev) =>
-                    prev.type === "content" && prev.content.trim() !== "" && prev.content.trim() !== "{}"
+                    prev.type === 'content' && prev.content.trim() !== '' && prev.content.trim() !== '{}'
                       ? prev
-                      : { type: "content", content: EXAMPLE_SCHEMA }
+                      : { type: 'content', content: EXAMPLE_SCHEMA },
                   );
                 }
               }}
-              aria-label={t("schema.heading")}
+              aria-label={t('schema.heading')}
             />
 
-            {draft.type === "none" ? <div className="config">{t("schema.noneDescription")}</div> : null}
+            {draft.type === 'none' ? <div className="config">{t('schema.noneDescription')}</div> : null}
 
-            {draft.type === "panel" ? (
+            {draft.type === 'panel' ? (
               <div className="config">
-                <p>{t("schema.panelDescription", { panel: otherPanelLabel })}</p>
-                <p>{t("schema.preview")}</p>
+                <p>{t('schema.panelDescription', { panel: otherPanelLabel })}</p>
+                <p>{t('schema.preview')}</p>
                 <div className="schema-panel-preview">
                   <JsonEditor
                     content={otherPanelContent}
@@ -166,13 +166,13 @@ export function JsonSchemaModal({
               </div>
             ) : null}
 
-            {draft.type === "content" ? (
+            {draft.type === 'content' ? (
               <div className="config config-jsoneditor">
-                <p>{t("schema.contentDescription")}</p>
-                <p className="schema-example-hint">{t("schema.exampleHint")}</p>
+                <p>{t('schema.contentDescription')}</p>
+                <p className="schema-example-hint">{t('schema.exampleHint')}</p>
                 <div className="schema-example-row">
                   <GlassButton size="sm" variant="glass" onClick={insertExample}>
-                    {t("schema.insertExample")}
+                    {t('schema.insertExample')}
                   </GlassButton>
                 </div>
                 <div className="text-schema">
@@ -189,7 +189,7 @@ export function JsonSchemaModal({
                     dark={dark}
                     config={config}
                     parser={getParser(config.parserId, draft.content.length)}
-                    onChange={(content) => setDraft({ type: "content", content })}
+                    onChange={(content) => setDraft({ type: 'content', content })}
                   />
                 </div>
               </div>
@@ -197,7 +197,7 @@ export function JsonSchemaModal({
 
             {!schemaValid ? (
               <div className="error" title={schemaCheck.error ?? undefined}>
-                {t("schema.invalidJson")}
+                {t('schema.invalidJson')}
                 {schemaCheck.error ? <span className="schema-error-detail"> — {schemaCheck.error}</span> : null}
               </div>
             ) : null}
@@ -205,10 +205,10 @@ export function JsonSchemaModal({
 
           <div className="modal-action-menu">
             <GlassButton size="sm" variant="glass" onClick={beginClose}>
-              {t("schema.cancel")}
+              {t('schema.cancel')}
             </GlassButton>
             <GlassButton size="sm" variant="filled" disabled={!schemaValid} onClick={() => apply(beginClose)}>
-              {t("schema.ok")}
+              {t('schema.ok')}
             </GlassButton>
           </div>
         </>

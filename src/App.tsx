@@ -13,28 +13,28 @@
  * 状态分层: 本组件持有全局工作区状态; 持久化为服务端状态, 由 core/workspace.ts 统一读写
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { dbx } from "./host/DBXAdapter";
-import { createTranslator, normalizeLocale, type Locale } from "./i18n";
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { dbx } from './host/DBXAdapter';
+import { createTranslator, normalizeLocale, type Locale } from './i18n';
 import {
   createDocument,
   formatJson,
   minifyJson,
   newDocumentName,
   smartFormatJson,
-  type JsonDocument
-} from "./core/document";
-import { calculateDiff, toPointer, type ContentDiff, type JSONPath } from "./core/diff";
-import type { CsvExportOptions, CsvImportOptions } from "./core/csv";
-import { getParser } from "./core/parser";
-import { installContextMenuGuard } from "./jse/adapters/contextMenuAdapter";
-import { MenuRendererContext, glassRenderer } from "./jse/renderers/rendererContext";
-import { installJseTooltipBounds } from "./core/jseTooltipBounds";
-import { DEFAULT_QUERY_LANGUAGE_ID, QUERY_LANGUAGES } from "./core/queryLanguages";
-import { resolveSchema } from "./core/schema";
-import { downloadTextFile } from "./core/download";
-import type { EditorConfig } from "./core/editorConfig";
-import { I18nProvider } from "./i18n/provider";
+  type JsonDocument,
+} from './core/document';
+import { calculateDiff, toPointer, type ContentDiff, type JSONPath } from './core/diff';
+import type { CsvExportOptions, CsvImportOptions } from './core/csv';
+import { getParser } from './core/parser';
+import { installContextMenuGuard } from './jse/adapters/contextMenuAdapter';
+import { MenuRendererContext, glassRenderer } from './jse/renderers/rendererContext';
+import { installJseTooltipBounds } from './core/jseTooltipBounds';
+import { DEFAULT_QUERY_LANGUAGE_ID, QUERY_LANGUAGES } from './core/queryLanguages';
+import { resolveSchema } from './core/schema';
+import { downloadTextFile } from './core/download';
+import type { EditorConfig } from './core/editorConfig';
+import { I18nProvider } from './i18n/provider';
 import {
   forgetDocumentChunk,
   loadWorkspace,
@@ -42,8 +42,8 @@ import {
   type AppearanceMode,
   type Notice,
   type PaneKey,
-  type PaneModes
-} from "./core/workspace";
+  type PaneModes,
+} from './core/workspace';
 import {
   AUTOSAVE_DELAY_MS,
   CSV_FILE_EXTENSION,
@@ -53,28 +53,28 @@ import {
   JSON_MIME_TYPE,
   MAX_DOCUMENTS,
   MESSAGE_ACTION_CLOSE_MS,
-  MESSAGE_AUTO_CLOSE_MS
-} from "./config/constants";
-import { ApplicationMenu } from "./components/ApplicationMenu";
-import { JsonEditor, type JsonEditorHandle } from "./components/JsonEditor";
-import { EditorToolbar } from "./components/EditorToolbar";
-import { Panel } from "./components/Panel";
-import { PanelMenu, type CopyVariant } from "./components/PanelMenu";
-import { PanelActions } from "./components/PanelActions";
-import { Splitter } from "./components/Splitter";
-import { Toast } from "./components/Toast";
-import { DialogHost } from "./components/DialogHost";
-import { useSplitLayout } from "./hooks/useSplitLayout";
-import { useAppShortcuts, type TransformAction } from "./hooks/useAppShortcuts";
-import { useWorkspacePersistence } from "./hooks/useWorkspacePersistence";
+  MESSAGE_AUTO_CLOSE_MS,
+} from './config/constants';
+import { ApplicationMenu } from './components/ApplicationMenu';
+import { JsonEditor, type JsonEditorHandle } from './components/JsonEditor';
+import { EditorToolbar } from './components/EditorToolbar';
+import { Panel } from './components/Panel';
+import { PanelMenu, type CopyVariant } from './components/PanelMenu';
+import { PanelActions } from './components/PanelActions';
+import { Splitter } from './components/Splitter';
+import { Toast } from './components/Toast';
+import { DialogHost } from './components/DialogHost';
+import { useSplitLayout } from './hooks/useSplitLayout';
+import { useAppShortcuts, type TransformAction } from './hooks/useAppShortcuts';
+import { useWorkspacePersistence } from './hooks/useWorkspacePersistence';
 
 export default function App() {
   // locale 状态: 默认 en, dbx.init 后与上下文变更时取宿主值
-  const [locale, setLocale] = useState<Locale>("en");
+  const [locale, setLocale] = useState<Locale>('en');
   const [ready, setReady] = useState(false);
   // 外观三态: auto = 跟随宿主
-  const [appearanceMode, setAppearanceMode] = useState<AppearanceMode>("auto");
-  const [hostAppearance, setHostAppearance] = useState<"light" | "dark">("light");
+  const [appearanceMode, setAppearanceMode] = useState<AppearanceMode>('auto');
+  const [hostAppearance, setHostAppearance] = useState<'light' | 'dark'>('light');
   // Configuration 弹框配置, 持久化在工作区快照内
   const [editorConfig, setEditorConfig] = useState<EditorConfig | null>(null);
   const [configOpen, setConfigOpen] = useState(false);
@@ -92,8 +92,8 @@ export default function App() {
   const [csvExportOptions, setCsvExportOptions] = useState<CsvExportOptions | null>(null);
   const [csvImportOptions, setCsvImportOptions] = useState<CsvImportOptions | null>(null);
   // 模式 per-pane: 默认左 text / 右 tree (两面板不联动)
-  const [paneModes, setPaneModes] = useState<PaneModes>({ left: "text", right: "tree" });
-  const [focusedPane, setFocusedPane] = useState<PaneKey>("left");
+  const [paneModes, setPaneModes] = useState<PaneModes>({ left: 'text', right: 'tree' });
+  const [focusedPane, setFocusedPane] = useState<PaneKey>('left');
   const [showDiff, setShowDiff] = useState(false);
   // 差异导航索引: 内容变化后由 boundedDiffIndex 自动钳制
   const [diffIndex, setDiffIndex] = useState(-1);
@@ -119,16 +119,16 @@ export default function App() {
     rightVisible,
     bothVisible,
     onMeasureMenu,
-    onDragStart
+    onDragStart,
   } = useSplitLayout({ ready, paneAreaRef, splitterRef });
 
-  const appearance = appearanceMode === "auto" ? hostAppearance : appearanceMode;
-  const dark = appearance === "dark";
+  const appearance = appearanceMode === 'auto' ? hostAppearance : appearanceMode;
+  const dark = appearance === 'dark';
   const t = useMemo(() => createTranslator(locale), [locale]);
 
   // #region 通知条 (notification: 自动关闭, 带动作时延长)
 
-  const flashMessage = useCallback((text: string, action?: Notice["action"]) => {
+  const flashMessage = useCallback((text: string, action?: Notice['action']) => {
     setMessage({ text, action });
   }, []);
 
@@ -142,7 +142,7 @@ export default function App() {
     nameSequence,
     setNameSequence,
     hydrate,
-    persist
+    persist,
   } = useWorkspacePersistence({
     paneModes,
     appearanceMode,
@@ -151,17 +151,17 @@ export default function App() {
     csvImportOptions,
     focusedPane,
     flashMessage,
-    t
+    t,
   });
 
   const leftDoc = documents.find((doc) => doc.id === leftId) ?? null;
   const rightDoc = documents.find((doc) => doc.id === rightId) ?? null;
   // 面板方位到文档/标识的只读映射: 集中 left/right 选择, 避免在各文档操作里重复展开三元
   const docOf = useCallback(
-    (pane: PaneKey | null): JsonDocument | null => (pane === "left" ? leftDoc : pane === "right" ? rightDoc : null),
-    [leftDoc, rightDoc]
+    (pane: PaneKey | null): JsonDocument | null => (pane === 'left' ? leftDoc : pane === 'right' ? rightDoc : null),
+    [leftDoc, rightDoc],
   );
-  const idOf = useCallback((pane: PaneKey): string | null => (pane === "left" ? leftId : rightId), [leftId, rightId]);
+  const idOf = useCallback((pane: PaneKey): string | null => (pane === 'left' ? leftId : rightId), [leftId, rightId]);
   const activeDoc = docOf(focusedPane);
 
   // 行内上下文菜单的原生交互: 触发按钮走右键定位链路, 菜单打开时先关闭再放行点击
@@ -176,7 +176,7 @@ export default function App() {
       blinkTimersRef.current.forEach((timer) => window.clearTimeout(timer));
       blinkTimersRef.current.clear();
     },
-    []
+    [],
   );
 
   // 通知自动关闭: 新通知替换旧通知并重置定时 (计时由 effect 管理, 回调内不触碰 timer)
@@ -193,7 +193,7 @@ export default function App() {
     (docId: string, patch: Partial<JsonDocument>) => {
       setDocuments((prev) => prev.map((doc) => (doc.id === docId ? { ...doc, ...patch, updatedAt: Date.now() } : doc)));
     },
-    [setDocuments]
+    [setDocuments],
   );
   // #endregion
 
@@ -219,8 +219,8 @@ export default function App() {
       setReady(true);
     })().catch((cause: unknown) => {
       // 宿主桥接或快照读取失败时不能卡在空白页: 记录原因、给出本地化提示并放行渲染
-      console.error("Failed to initialize workspace", cause);
-      flashMessage(t("message.persistFailed"));
+      console.error('Failed to initialize workspace', cause);
+      flashMessage(t('message.persistFailed'));
       setReady(true);
     });
   }, [hydrate, flashMessage, t]);
@@ -239,8 +239,8 @@ export default function App() {
   // data-theme 同步给液态玻璃库: 库的令牌默认跟 prefers-color-scheme, 插件外观是独立状态必须强制
   useEffect(() => {
     if (ready) {
-      document.body.classList.toggle("jse-theme-light", appearance === "light");
-      document.body.classList.toggle("jse-theme-dark", appearance === "dark");
+      document.body.classList.toggle('jse-theme-light', appearance === 'light');
+      document.body.classList.toggle('jse-theme-dark', appearance === 'dark');
       document.body.dataset.theme = appearance;
     }
   }, [appearance, ready]);
@@ -275,7 +275,7 @@ export default function App() {
   // 回调必须随 diff 内容换新引用: jse 只在 onClassName 这个 prop 变化时才重算节点类名,
   // 稳定引用会让开关比较后已渲染的行仍保留旧类名 (高亮不出现 / 关掉后残留)
   const diffClassNames = useMemo(() => {
-    const make = (map: ContentDiff["diffLeft"] | undefined) => {
+    const make = (map: ContentDiff['diffLeft'] | undefined) => {
       if (map === undefined) {
         return undefined;
       }
@@ -286,7 +286,7 @@ export default function App() {
     };
     return {
       left: make(diff.content?.diffLeft),
-      right: make(diff.content?.diffRight)
+      right: make(diff.content?.diffRight),
     };
   }, [diff.content]);
 
@@ -299,10 +299,10 @@ export default function App() {
     void handle.scrollTo(path).then(() => {
       const element = handle.findElement(path);
       if (element !== undefined) {
-        element.classList.add("blink-diff-value");
+        element.classList.add('blink-diff-value');
         const timer = window.setTimeout(() => {
           blinkTimersRef.current.delete(timer);
-          element.classList.remove("blink-diff-value");
+          element.classList.remove('blink-diff-value');
         }, DIFF_BLINK_MS);
         blinkTimersRef.current.add(timer);
       }
@@ -317,11 +317,11 @@ export default function App() {
     const bounded = Math.max(0, Math.min(changes.length - 1, boundedDiffIndex + step));
     setDiffIndex(bounded);
     const change = changes[bounded];
-    if (change.change !== "create" && change.pathLeft !== undefined) {
-      blinkAt("left", change.pathLeft);
+    if (change.change !== 'create' && change.pathLeft !== undefined) {
+      blinkAt('left', change.pathLeft);
     }
-    if (change.change !== "delete" && change.pathRight !== undefined) {
-      blinkAt("right", change.pathRight);
+    if (change.change !== 'delete' && change.pathRight !== undefined) {
+      blinkAt('right', change.pathRight);
     }
   };
   // #endregion
@@ -330,7 +330,7 @@ export default function App() {
 
   const transformDoc = (doc: JsonDocument | null, action: TransformAction, transform: (content: string) => string) => {
     if (doc === null) {
-      flashMessage(t("message.noDocFocused"));
+      flashMessage(t('message.noDocFocused'));
       return;
     }
     try {
@@ -339,7 +339,7 @@ export default function App() {
       flashMessage(t(`message.${action}`));
     } catch (cause) {
       const detail = cause instanceof Error ? cause.message : String(cause);
-      flashMessage(t("message.transformFailed", { action: t(`message.${action}`), detail }));
+      flashMessage(t('message.transformFailed', { action: t(`message.${action}`), detail }));
     }
   };
 
@@ -352,9 +352,9 @@ export default function App() {
   /** 净增 (目标面板为空或原文档被两侧共用) 且达上限时提示并拒绝; 替换总数不变则放行 */
   const checkDocLimit = (pane: PaneKey): boolean => {
     const currentId = idOf(pane);
-    const otherId = pane === "left" ? rightId : leftId;
+    const otherId = pane === 'left' ? rightId : leftId;
     if ((currentId === null || currentId === otherId) && documents.length >= MAX_DOCUMENTS) {
-      flashMessage(t("message.docLimit", { limit: MAX_DOCUMENTS }));
+      flashMessage(t('message.docLimit', { limit: MAX_DOCUMENTS }));
       return false;
     }
     return true;
@@ -363,9 +363,9 @@ export default function App() {
   /** 新文档落位到面板: 不再被任何面板引用的旧文档连同分片一起移除 */
   const placeDocumentInPane = (pane: PaneKey, doc: JsonDocument) => {
     const currentId = idOf(pane);
-    const otherId = pane === "left" ? rightId : leftId;
+    const otherId = pane === 'left' ? rightId : leftId;
     setDocuments((prev) => [...prev.filter((item) => item.id !== currentId || item.id === otherId), doc]);
-    if (pane === "left") {
+    if (pane === 'left') {
       setLeftId(doc.id);
     } else {
       setRightId(doc.id);
@@ -386,7 +386,7 @@ export default function App() {
       return;
     }
     // 空文档 (含已命名但无内容) 无内容可丢弃: 直接返回, 重复点击不新增文档
-    if (current.content.trim() === "") {
+    if (current.content.trim() === '') {
       return;
     }
     if (!checkDocLimit(pane)) {
@@ -402,7 +402,7 @@ export default function App() {
     if (current === null) {
       return;
     }
-    placeDocumentInPane(pane, createDocument(newDocumentName(nameSequence), ""));
+    placeDocumentInPane(pane, createDocument(newDocumentName(nameSequence), ''));
     setNameSequence(nameSequence + 1);
   };
 
@@ -419,12 +419,12 @@ export default function App() {
     try {
       content = await file.text();
     } catch (cause) {
-      console.error("Failed to read file", cause);
-      flashMessage(t("message.readFailed", { name: file.name }));
+      console.error('Failed to read file', cause);
+      flashMessage(t('message.readFailed', { name: file.name }));
       return;
     }
     placeDocumentInPane(pane, createDocument(file.name, content));
-    flashMessage(t("message.imported", { name: file.name }));
+    flashMessage(t('message.imported', { name: file.name }));
   };
 
   /**
@@ -435,26 +435,26 @@ export default function App() {
   const finishDownload = async (
     content: string,
     fileName: string,
-    successKey: "message.exported" | "message.csvExported"
+    successKey: 'message.exported' | 'message.csvExported',
   ): Promise<boolean> => {
     const outcome = await downloadTextFile(
       fileName,
       content,
-      fileName.endsWith(".csv") ? CSV_MIME_TYPE : JSON_MIME_TYPE
+      fileName.endsWith('.csv') ? CSV_MIME_TYPE : JSON_MIME_TYPE,
     );
-    if (outcome === "host" || outcome === "browser") {
+    if (outcome === 'host' || outcome === 'browser') {
       flashMessage(t(successKey, { name: fileName }));
       return true;
     }
-    if (outcome === "canceled") {
+    if (outcome === 'canceled') {
       // 用户在原生保存对话框点了取消, 不提示、不关闭弹框
       return false;
     }
     // unavailable: 降级剪贴板
     if (await dbx.copyText(content)) {
-      flashMessage(t("message.downloadBlocked"));
+      flashMessage(t('message.downloadBlocked'));
     } else {
-      flashMessage(t("message.exportFailed"));
+      flashMessage(t('message.exportFailed'));
     }
     return false;
   };
@@ -463,13 +463,13 @@ export default function App() {
   const saveToDisk = (pane: PaneKey) => {
     const doc = docOf(pane);
     if (doc === null) {
-      flashMessage(t("message.noDocFocused"));
+      flashMessage(t('message.noDocFocused'));
       return;
     }
     // 保存弹框 value: document?.name ?? "New document"
     const baseName = doc.name ?? DEFAULT_DOCUMENT_NAME;
-    const fileName = baseName.endsWith(".json") ? baseName : `${baseName}.json`;
-    void finishDownload(doc.content, fileName, "message.exported");
+    const fileName = baseName.endsWith('.json') ? baseName : `${baseName}.json`;
+    void finishDownload(doc.content, fileName, 'message.exported');
   };
 
   // Import CSV: 读取 CSV 文件后进入导入弹框, 预览确认后转成 JSON 文档
@@ -478,8 +478,8 @@ export default function App() {
     try {
       text = await file.text();
     } catch (cause) {
-      console.error("Failed to read CSV file", cause);
-      flashMessage(t("message.readFailed", { name: file.name }));
+      console.error('Failed to read CSV file', cause);
+      flashMessage(t('message.readFailed', { name: file.name }));
       return;
     }
     setCsvImport({ pane, fileName: file.name, text });
@@ -496,8 +496,8 @@ export default function App() {
     }
     placeDocumentInPane(pending.pane, createDocument(documentName, jsonText));
     // 导入确认回调先切 table 模式再写入文档; 弹框由自身淡出后再卸载
-    setPaneModes((prev) => ({ ...prev, [pending.pane]: "table" }));
-    flashMessage(t("message.csvImported", { name: pending.fileName }));
+    setPaneModes((prev) => ({ ...prev, [pending.pane]: 'table' }));
+    flashMessage(t('message.csvImported', { name: pending.fileName }));
     return true;
   };
 
@@ -505,7 +505,7 @@ export default function App() {
   const exportCsv = (pane: PaneKey) => {
     const doc = docOf(pane);
     if (doc === null) {
-      flashMessage(t("message.noDocFocused"));
+      flashMessage(t('message.noDocFocused'));
       return;
     }
     setCsvExport({ fileName: doc.name ?? DEFAULT_DOCUMENT_NAME, jsonText: doc.content });
@@ -513,7 +513,7 @@ export default function App() {
 
   const confirmCsvExport = async (fileName: string, csv: string) => {
     // 仅在真正完成(宿主保存/浏览器下载)时关闭弹框; 取消或降级失败保持弹框
-    if (await finishDownload(csv, fileName, "message.csvExported")) {
+    if (await finishDownload(csv, fileName, 'message.csvExported')) {
       setCsvExport(null);
     }
   };
@@ -528,7 +528,7 @@ export default function App() {
   // CSV 选项由调用点(render guard 之后, 类型已收窄为非空)传入
   const applyEditorConfigAndReload = (
     config: EditorConfig,
-    csvOptions: { export: CsvExportOptions; import: CsvImportOptions }
+    csvOptions: { export: CsvExportOptions; import: CsvImportOptions },
   ) => {
     setEditorConfig(config);
     setConfigOpen(false);
@@ -542,7 +542,7 @@ export default function App() {
         editorConfig: config,
         csvExportOptions: csvOptions.export,
         csvImportOptions: csvOptions.import,
-        nameSequence
+        nameSequence,
       });
       window.location.reload();
     })();
@@ -553,30 +553,30 @@ export default function App() {
   const copyVariant = async (pane: PaneKey, variant: CopyVariant) => {
     const doc = docOf(pane);
     if (doc === null || editorConfig === null) {
-      flashMessage(t("message.noDocFocused"));
+      flashMessage(t('message.noDocFocused'));
       return;
     }
     let text: string;
     try {
-      if (variant === "formatted") {
+      if (variant === 'formatted') {
         text = formatJson(doc.content, editorConfig.indentation);
-      } else if (variant === "smart") {
+      } else if (variant === 'smart') {
         text = smartFormatJson(doc.content, editorConfig.maxLineLength);
-      } else if (variant === "compacted") {
+      } else if (variant === 'compacted') {
         text = minifyJson(doc.content);
-      } else if (variant === "escaped") {
+      } else if (variant === 'escaped') {
         text = JSON.stringify(doc.content);
       } else {
         text = doc.content;
       }
     } catch {
-      flashMessage(t("message.copyInvalid"));
+      flashMessage(t('message.copyInvalid'));
       return;
     }
     if (await dbx.copyText(text)) {
-      flashMessage(t("message.copied"));
+      flashMessage(t('message.copied'));
     } else {
-      flashMessage(t("message.exportFailed"));
+      flashMessage(t('message.exportFailed'));
     }
   };
 
@@ -589,12 +589,12 @@ export default function App() {
       return true;
     }
     if (documents.length >= MAX_DOCUMENTS) {
-      flashMessage(t("message.docLimit", { limit: MAX_DOCUMENTS }));
+      flashMessage(t('message.docLimit', { limit: MAX_DOCUMENTS }));
       return false;
     }
     const doc = createDocument(null, text);
     setDocuments((prev) => [...prev, doc]);
-    if (pane === "left") {
+    if (pane === 'left') {
       setLeftId(doc.id);
     } else {
       setRightId(doc.id);
@@ -606,7 +606,7 @@ export default function App() {
   const copyBetween = (from: PaneKey, to: PaneKey) => {
     const source = docOf(from);
     if (source === null) {
-      flashMessage(t("message.noDocFocused"));
+      flashMessage(t('message.noDocFocused'));
       return;
     }
     if (!writeIntoPane(to, source.content)) {
@@ -614,7 +614,7 @@ export default function App() {
     }
     // 复制完成无其他视觉反馈 (两侧内容相同时尤为明显),
     // 补一条轻提示确认内容已写入目标面板
-    flashMessage(t("message.copiedTo", { pane: t(to === "left" ? "message.paneLeft" : "message.paneRight") }));
+    flashMessage(t('message.copiedTo', { pane: t(to === 'left' ? 'message.paneLeft' : 'message.paneRight') }));
   };
 
   // Transform 组: 以源面板文档为输入打开本插件的 Transform 弹框,
@@ -622,14 +622,14 @@ export default function App() {
   const openTransform = (from: PaneKey, to: PaneKey) => {
     const source = docOf(from);
     if (source === null) {
-      flashMessage(t("message.noDocFocused"));
+      flashMessage(t('message.noDocFocused'));
       return;
     }
     let json: unknown;
     try {
       json = JSON.parse(source.content) as unknown;
     } catch {
-      flashMessage(t("message.transformInvalid"));
+      flashMessage(t('message.transformInvalid'));
       return;
     }
     setTransformRequest({ from, to, json });
@@ -644,12 +644,12 @@ export default function App() {
     }
     setShowDiff(true);
     setDiffIndex(-1);
-    if (paneModes.left !== "tree" || paneModes.right !== "tree") {
-      flashMessage(t("message.diffNeedsTree"), {
-        label: t("message.switchToTree"),
+    if (paneModes.left !== 'tree' || paneModes.right !== 'tree') {
+      flashMessage(t('message.diffNeedsTree'), {
+        label: t('message.switchToTree'),
         onClick: () => {
-          setPaneModes({ left: "tree", right: "tree" });
-        }
+          setPaneModes({ left: 'tree', right: 'tree' });
+        },
       });
     }
   };
@@ -679,7 +679,7 @@ export default function App() {
       csvExport !== null ||
       transformRequest !== null ||
       niceDayOpen,
-    onExitFullscreen: () => setFullscreenPane(null)
+    onExitFullscreen: () => setFullscreenPane(null),
   });
 
   // #region Schema 解析: 每面板按 Document properties 配置解析为编辑器 Schema
@@ -687,12 +687,12 @@ export default function App() {
   // 不触发重算, 避免每次按键都重建 Ajv 校验器 (schema 对象引用变化会重跑校验器 effect)
 
   const leftSchema = useMemo(
-    () => resolveSchema(leftDoc?.schema, rightDoc?.content ?? ""),
-    [leftDoc?.schema, rightDoc?.content]
+    () => resolveSchema(leftDoc?.schema, rightDoc?.content ?? ''),
+    [leftDoc?.schema, rightDoc?.content],
   );
   const rightSchema = useMemo(
-    () => resolveSchema(rightDoc?.schema, leftDoc?.content ?? ""),
-    [rightDoc?.schema, leftDoc?.content]
+    () => resolveSchema(rightDoc?.schema, leftDoc?.content ?? ''),
+    [rightDoc?.schema, leftDoc?.content],
   );
   // #endregion
 
@@ -708,13 +708,13 @@ export default function App() {
   // 空面板首次产生内容时创建未命名文档 (编辑器内容变更触发 changed + 防抖保存, 文档在保存时命名)
   const ensurePaneDocument = (pane: PaneKey, content: string) => {
     if (documents.length >= MAX_DOCUMENTS) {
-      flashMessage(t("message.docLimit", { limit: MAX_DOCUMENTS }));
+      flashMessage(t('message.docLimit', { limit: MAX_DOCUMENTS }));
       return;
     }
     // 空面板首次输入即视为已变更, 由保存流程分配 "New document N"
     const doc = { ...createDocument(null, content), isDirty: true };
     setDocuments((prev) => [...prev, doc]);
-    if (pane === "left") {
+    if (pane === 'left') {
       setLeftId(doc.id);
     } else {
       setRightId(doc.id);
@@ -725,24 +725,24 @@ export default function App() {
   const renderPanel = (pane: PaneKey) => {
     const doc = docOf(pane);
     // 本面板的 Schema 解析结果: 校验器与面板菜单入口共用同一份缓存结果
-    const paneSchema = pane === "left" ? leftSchema : rightSchema;
+    const paneSchema = pane === 'left' ? leftSchema : rightSchema;
     const focused = focusedPane === pane;
     const isFullScreen = fullscreenPane === pane;
     // 面板宽度恒由比例表达 (一侧收起时该侧比例为 0, 另一侧为 1 撑满):
     // 收起/展开的几何变化交给 CSS 过渡, 面板不再卸载, 编辑器实例与滚动位置因此得以保留
     // 窄视口 (<=980px) 下由 CSS 的 flex: unset !important 覆盖为固定 600px 高度
-    const ratio = pane === "left" ? splitRatio : 1 - splitRatio;
+    const ratio = pane === 'left' ? splitRatio : 1 - splitRatio;
     const flex = `${ratio} 1 0%`;
     // 比例逼近端点时淡出: 极窄面板不留被压扁的菜单条, 收起过程呈现为一次完整的让位动画
     const opacity = Math.min(1, ratio / edgeRatio);
     // 无文档面板仍渲染编辑器 (空内容, tree 模式显示内置欢迎屏), 名称按钮不渲染
-    const editorContent = doc?.content ?? "";
+    const editorContent = doc?.content ?? '';
     return (
       <Panel
         pane={pane}
         flex={flex}
         opacity={opacity}
-        collapsed={pane === "left" ? !leftVisible : !rightVisible}
+        collapsed={pane === 'left' ? !leftVisible : !rightVisible}
         focused={focused}
         dragging={dragPane === pane}
         resizing={resizing}
@@ -758,8 +758,8 @@ export default function App() {
             side={pane}
             doc={doc}
             schemaStatus={{
-              active: doc?.schema !== undefined && doc.schema.type !== "none",
-              error: paneSchema.error
+              active: doc?.schema !== undefined && doc.schema.type !== 'none',
+              error: paneSchema.error,
             }}
             onOpenSchema={() => setSchemaPane(pane)}
             onOpenProperties={() => {
@@ -783,7 +783,7 @@ export default function App() {
           />
         }
       >
-        <div className={`panel-contents${isFullScreen ? " full-screen" : ""}`}>
+        <div className={`panel-contents${isFullScreen ? ' full-screen' : ''}`}>
           <EditorToolbar
             mode={paneModes[pane]}
             onMode={(mode) => {
@@ -792,23 +792,23 @@ export default function App() {
             }}
             onAction={(action, anchor) => {
               // 上下文菜单: 取 "当前选中内容" 的菜单项给工具栏那颗常驻 GlassMenu
-              if (action === "context-menu") {
+              if (action === 'context-menu') {
                 if (editorRefs.current[pane]?.openContextMenu(anchor) !== true) {
-                  flashMessage(t("message.noSelection"));
+                  flashMessage(t('message.noSelection'));
                   return false;
                 }
                 return true;
               }
               // 格式化类走应用级通道: 与快捷键同一套实现, 且智能格式化没有对应的 JSE 原生按钮
-              if (action === "format" || action === "format-smart" || action === "compact") {
+              if (action === 'format' || action === 'format-smart' || action === 'compact') {
                 const indent = editorConfig?.indentation ?? 2;
                 const lineLength = editorConfig?.maxLineLength ?? 80;
-                if (action === "format") {
-                  applyTransformToPane(pane, "formatted", (content) => formatJson(content, indent));
-                } else if (action === "format-smart") {
-                  applyTransformToPane(pane, "smartFormatted", (content) => smartFormatJson(content, lineLength));
+                if (action === 'format') {
+                  applyTransformToPane(pane, 'formatted', (content) => formatJson(content, indent));
+                } else if (action === 'format-smart') {
+                  applyTransformToPane(pane, 'smartFormatted', (content) => smartFormatJson(content, lineLength));
                 } else {
-                  applyTransformToPane(pane, "minified", (content) => minifyJson(content));
+                  applyTransformToPane(pane, 'minified', (content) => minifyJson(content));
                 }
                 return true;
               }
@@ -866,8 +866,8 @@ export default function App() {
           />
 
           <div className="body">
-            <div ref={paneAreaRef} className={`contents-panel${resizing ? " is-resizing" : ""}`}>
-              {renderPanel("left")}
+            <div ref={paneAreaRef} className={`contents-panel${resizing ? ' is-resizing' : ''}`}>
+              {renderPanel('left')}
 
               <div className="center-panel">
                 {/* center-panel 的 actions 仅在两侧均可见时渲染 */}
@@ -881,10 +881,10 @@ export default function App() {
                       diffError={diff.error}
                       diffIndex={boundedDiffIndex}
                       diffCount={diffCount}
-                      onCopyLeft={() => copyBetween("right", "left")}
-                      onCopyRight={() => copyBetween("left", "right")}
-                      onTransformLeft={() => openTransform("right", "left")}
-                      onTransformRight={() => openTransform("left", "right")}
+                      onCopyLeft={() => copyBetween('right', 'left')}
+                      onCopyRight={() => copyBetween('left', 'right')}
+                      onTransformLeft={() => openTransform('right', 'left')}
+                      onTransformRight={() => openTransform('left', 'right')}
                       onToggleDiff={toggleDifferences}
                       onPrevDiff={() => goToDiff(-1)}
                       onNextDiff={() => goToDiff(1)}
@@ -900,7 +900,7 @@ export default function App() {
                 />
               </div>
 
-              {renderPanel("right")}
+              {renderPanel('right')}
             </div>
           </div>
 
@@ -915,41 +915,41 @@ export default function App() {
               onApply: applyEditorConfig,
               onApplyAndReload: (config) =>
                 applyEditorConfigAndReload(config, { export: csvExportOptions, import: csvImportOptions }),
-              onClose: () => setConfigOpen(false)
+              onClose: () => setConfigOpen(false),
             }}
             transform={{
               request: transformRequest,
               onApply: writeIntoPane,
               onClose: () => setTransformRequest(null),
-              onNotify: flashMessage
+              onNotify: flashMessage,
             }}
             properties={{
               pane: propertiesPane,
               doc: propertiesDoc,
-              schemaError: propertiesPane === "left" ? leftSchema.error : rightSchema.error,
+              schemaError: propertiesPane === 'left' ? leftSchema.error : rightSchema.error,
               onRename: (docId, name) => updateDocument(docId, { name }),
               onOpenSchema: setSchemaPane,
-              onClose: () => setPropertiesPane(null)
+              onClose: () => setPropertiesPane(null),
             }}
             schema={{
               pane: schemaPane,
               doc: schemaDoc,
-              otherPanelContent: (schemaPane === "left" ? rightDoc : leftDoc)?.content ?? "{}",
-              otherPanelLabel: t(schemaPane === "left" ? "schema.rightPanel" : "schema.leftPanel"),
+              otherPanelContent: (schemaPane === 'left' ? rightDoc : leftDoc)?.content ?? '{}',
+              otherPanelLabel: t(schemaPane === 'left' ? 'schema.rightPanel' : 'schema.leftPanel'),
               onApply: (docId, schema) => updateDocument(docId, { schema }),
-              onClose: () => setSchemaPane(null)
+              onClose: () => setSchemaPane(null),
             }}
             newDocument={{
               pane: newDocumentPane,
               onConfirm: createNewDocument,
-              onClose: () => setNewDocumentPane(null)
+              onClose: () => setNewDocumentPane(null),
             }}
             csvImport={{
               request: csvImport,
               options: csvImportOptions,
               onOptions: setCsvImportOptions,
               onImport: confirmCsvImport,
-              onClose: () => setCsvImport(null)
+              onClose: () => setCsvImport(null),
             }}
             csvExport={{
               request: csvExport,
@@ -957,11 +957,11 @@ export default function App() {
               onOptions: setCsvExportOptions,
               onExport: confirmCsvExport,
               onNotify: flashMessage,
-              onClose: () => setCsvExport(null)
+              onClose: () => setCsvExport(null),
             }}
             niceDay={{
               open: niceDayOpen,
-              onClose: () => setNiceDayOpen(false)
+              onClose: () => setNiceDayOpen(false),
             }}
           />
         </div>

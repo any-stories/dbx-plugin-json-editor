@@ -6,13 +6,13 @@
  * ESC / 关闭按钮 / 遮罩点击统一走 beginClose; 不允许遮罩关闭时改为卡片抖动反馈
  */
 
-import { useEffect, useId, useRef, type ReactElement, type ReactNode } from "react";
-import { GlassCard } from "@zakisheriff/liquid-glass";
-import { Icon } from "./Icon";
-import { useT } from "../i18n/useT";
-import { useModalFade } from "../hooks/useModalFade";
-import { useDialogFocus } from "../hooks/useDialogFocus";
-import { rejectBackdropClick } from "../core/dialogFeedback";
+import { useEffect, useId, useRef, type ReactElement, type ReactNode } from 'react';
+import { GlassCard } from '@zakisheriff/liquid-glass';
+import { Icon } from './Icon';
+import { useT } from '../i18n/useT';
+import { useModalFade } from '../hooks/useModalFade';
+import { useDialogFocus } from '../hooks/useDialogFocus';
+import { rejectBackdropClick } from '../core/dialogFeedback';
 
 export interface ModalProps {
   /** 弹框标题 */
@@ -40,20 +40,20 @@ export function Modal({ title, icon, variant, closeOnBackdrop = false, onClose, 
   // ESC 关闭: 监听器仅注册一次, 统一入口 beginClose 内部取最新回调
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
+      if (event.key === 'Escape') {
         event.stopPropagation();
         beginClose();
       }
     };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
   }, [beginClose]);
 
-  const content = typeof children === "function" ? children(beginClose) : children;
+  const content = typeof children === 'function' ? children(beginClose) : children;
   return (
     <div
       ref={rootRef}
-      className={`modal-background${closing ? " is-closing" : ""}`}
+      className={`modal-background${closing ? ' is-closing' : ''}`}
       onClick={(event) => {
         // 遮罩 = 弹框窗口本身以外的区域; 弹框内的点击不冒泡处理
         if (closing || event.target !== event.currentTarget) return;
@@ -62,7 +62,7 @@ export function Modal({ title, icon, variant, closeOnBackdrop = false, onClose, 
           return;
         }
         // 不允许点遮罩关闭时也要给出反馈, 否则用户会以为点击没生效
-        rejectBackdropClick(rootRef.current?.querySelector(".modal-foreground") ?? null);
+        rejectBackdropClick(rootRef.current?.querySelector('.modal-foreground') ?? null);
       }}
     >
       <GlassCard
@@ -88,8 +88,8 @@ export function Modal({ title, icon, variant, closeOnBackdrop = false, onClose, 
           <button
             type="button"
             className="modal-close"
-            aria-label={t("app.closeDialog")}
-            title={t("app.closeDialog")}
+            aria-label={t('app.closeDialog')}
+            title={t('app.closeDialog')}
             onClick={beginClose}
           >
             <Icon name="close" />

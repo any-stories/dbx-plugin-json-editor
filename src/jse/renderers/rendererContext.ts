@@ -5,13 +5,13 @@
  * MenuRenderer, 宿主组件与 Adapter 都不用改.
  */
 
-import { createContext, useContext } from "react";
-import type { MenuRenderer } from "./types";
-import { Surface } from "./glassRenderer";
+import { createContext, useContext } from 'react';
+import type { MenuRenderer } from './types';
+import { Surface } from './glassRenderer';
 
 /** 当前唯一的渲染实现; 换风格时在 Provider 传另一个 MenuRenderer 即可 */
 export const glassRenderer: MenuRenderer = {
-  Surface
+  Surface,
 };
 
 export const MenuRendererContext = createContext<MenuRenderer>(glassRenderer);

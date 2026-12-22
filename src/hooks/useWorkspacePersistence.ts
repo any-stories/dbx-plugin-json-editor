@@ -5,20 +5,20 @@
  * 异步写库期间的内容推进不会被引擎快照回滚 (见 persist 内的合并注释).
  */
 
-import { useCallback, useRef, useState, type Dispatch, type SetStateAction } from "react";
-import { newDocumentName, type JsonDocument } from "../core/document";
+import { useCallback, useRef, useState, type Dispatch, type SetStateAction } from 'react';
+import { newDocumentName, type JsonDocument } from '../core/document';
 import {
   persistWorkspace,
   snapshotSignature,
   type AppearanceMode,
   type PaneKey,
   type PaneModes,
-  type WorkspaceState
-} from "../core/workspace";
-import type { EditorConfig } from "../core/editorConfig";
-import type { CsvExportOptions, CsvImportOptions } from "../core/csv";
-import type { Translator } from "../i18n";
-import { dbx } from "../host/DBXAdapter";
+  type WorkspaceState,
+} from '../core/workspace';
+import type { EditorConfig } from '../core/editorConfig';
+import type { CsvExportOptions, CsvImportOptions } from '../core/csv';
+import type { Translator } from '../i18n';
+import { dbx } from '../host/DBXAdapter';
 
 interface PersistenceOptions {
   paneModes: PaneModes;
@@ -33,7 +33,7 @@ interface PersistenceOptions {
 
 function assignNamesOnSave(
   docs: JsonDocument[],
-  sequence: number
+  sequence: number,
 ): { documents: JsonDocument[]; nameSequence: number } {
   let next = sequence;
   let changed = false;
@@ -68,7 +68,7 @@ export function useWorkspacePersistence(options: PersistenceOptions): WorkspaceP
   const [leftId, setLeftId] = useState<string | null>(null);
   const [rightId, setRightId] = useState<string | null>(null);
   const [nameSequence, setNameSequence] = useState(0);
-  const lastSignatureRef = useRef("");
+  const lastSignatureRef = useRef('');
 
   const hydrate = useCallback((state: WorkspaceState) => {
     setDocuments(state.documents);
@@ -92,7 +92,7 @@ export function useWorkspacePersistence(options: PersistenceOptions): WorkspaceP
       appearanceMode,
       editorConfig,
       csvExportOptions,
-      csvImportOptions
+      csvImportOptions,
     };
     const signature = snapshotSignature(state);
     if (signature === lastSignatureRef.current) {
@@ -100,7 +100,7 @@ export function useWorkspacePersistence(options: PersistenceOptions): WorkspaceP
     }
     const ok = await persistWorkspace(state);
     if (!ok) {
-      flashMessage(t("message.persistFailed"));
+      flashMessage(t('message.persistFailed'));
       return false;
     }
     lastSignatureRef.current = signature;
@@ -121,11 +121,11 @@ export function useWorkspacePersistence(options: PersistenceOptions): WorkspaceP
           return doc;
         }
         return { ...doc, name: target.name, isDirty: changedSinceSave };
-      })
+      }),
     );
     setNameSequence(saved.nameSequence);
-    const active = saved.documents.find((doc) => doc.id === (focusedPane === "left" ? leftId : rightId));
-    void dbx.setTitle(`${active?.name ?? "JSON"} - JSON Editor`);
+    const active = saved.documents.find((doc) => doc.id === (focusedPane === 'left' ? leftId : rightId));
+    void dbx.setTitle(`${active?.name ?? 'JSON'} - JSON Editor`);
     return true;
   }, [
     documents,
@@ -139,7 +139,7 @@ export function useWorkspacePersistence(options: PersistenceOptions): WorkspaceP
     csvImportOptions,
     focusedPane,
     flashMessage,
-    t
+    t,
   ]);
 
   return {
@@ -152,6 +152,6 @@ export function useWorkspacePersistence(options: PersistenceOptions): WorkspaceP
     nameSequence,
     setNameSequence,
     hydrate,
-    persist
+    persist,
   };
 }

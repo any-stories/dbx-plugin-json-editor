@@ -10,14 +10,14 @@ import {
   jsonQueryLanguage,
   jsonpathQueryLanguage,
   lodashQueryLanguage,
-  type QueryLanguage
-} from "vanilla-jsoneditor";
+  type QueryLanguage,
+} from 'vanilla-jsoneditor';
 
 export const QUERY_LANGUAGES: QueryLanguage[] = [
-  { ...jsonQueryLanguage, name: "JSON Query" },
+  { ...jsonQueryLanguage, name: 'JSON Query' },
   jmespathQueryLanguage,
   jsonpathQueryLanguage,
-  { ...lodashQueryLanguage, name: "JavaScript" }
+  { ...lodashQueryLanguage, name: 'JavaScript' },
 ];
 
 // 默认查询语言 (面板 queryLanguageId 初值)

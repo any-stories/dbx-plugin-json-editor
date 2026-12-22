@@ -8,19 +8,19 @@
  * 弹框打开时 ESC 交还弹框自身处理, 不退出全屏.
  */
 
-import { useEffect, useRef } from "react";
-import { formatJson, minifyJson, smartFormatJson, sortJsonKeys, sortJsonKeysDeep } from "../core/document";
-import { matchManagedShortcut, type TransformAction } from "../core/shortcuts";
-import type { PaneKey } from "../core/workspace";
+import { useEffect, useRef } from 'react';
+import { formatJson, minifyJson, smartFormatJson, sortJsonKeys, sortJsonKeysDeep } from '../core/document';
+import { matchManagedShortcut, type TransformAction } from '../core/shortcuts';
+import type { PaneKey } from '../core/workspace';
 
-export type { TransformAction } from "../core/shortcuts";
+export type { TransformAction } from '../core/shortcuts';
 
 interface ShortcutHandlers {
   newDocumentFor: (pane: PaneKey) => void;
   applyTransform: (action: TransformAction, transform: (content: string) => string) => void;
   saveNow: () => void;
   focusedPane: PaneKey;
-  indentation: number | "\t";
+  indentation: number | '\t';
   maxLineLength: number;
   modalOpen: boolean;
   onExitFullscreen: () => void;
@@ -35,7 +35,7 @@ export function useAppShortcuts(handlers: ShortcutHandlers): void {
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.key === "Escape") {
+      if (event.key === 'Escape') {
         if (handlersRef.current.modalOpen) {
           return;
         }
@@ -51,32 +51,32 @@ export function useAppShortcuts(handlers: ShortcutHandlers): void {
       const current = handlersRef.current;
 
       switch (id) {
-        case "save":
+        case 'save':
           current.saveNow();
           break;
-        case "new":
+        case 'new':
           current.newDocumentFor(current.focusedPane);
           break;
-        case "formatted":
+        case 'formatted':
           current.applyTransform(id, (content) => formatJson(content, current.indentation));
           break;
-        case "smartFormatted":
+        case 'smartFormatted':
           current.applyTransform(id, (content) => smartFormatJson(content, current.maxLineLength));
           break;
-        case "minified":
+        case 'minified':
           current.applyTransform(id, (content) => minifyJson(content));
           break;
-        case "keysSorted":
+        case 'keysSorted':
           current.applyTransform(id, (content) => sortJsonKeys(content, current.indentation));
           break;
-        case "keysSortedDeep":
+        case 'keysSortedDeep':
           current.applyTransform(id, (content) => sortJsonKeysDeep(content, current.indentation));
           break;
       }
     };
     // 捕获阶段: 编辑器 (CodeMirror / JSE) 会在冒泡阶段 stopPropagation 部分组合键,
     // 若挂在冒泡阶段, 焦点在编辑器内时收不到事件. 捕获阶段在它们之前拦截.
-    window.addEventListener("keydown", onKeyDown, true);
-    return () => window.removeEventListener("keydown", onKeyDown, true);
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => window.removeEventListener('keydown', onKeyDown, true);
   }, []);
 }

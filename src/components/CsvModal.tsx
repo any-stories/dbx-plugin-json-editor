@@ -9,15 +9,15 @@
  * 选项由 App 持久化到 host.storage (localStorage 键 csvExportOptions / csvImportOptions)
  */
 
-import { useEffect, useMemo, useRef, useState, type ReactElement } from "react";
-import { GlassButton, GlassSwitch } from "@zakisheriff/liquid-glass";
-import { Icon } from "./Icon";
-import { Modal } from "./Modal";
-import { GlassMenu } from "./GlassMenu";
-import { JsonEditor } from "./JsonEditor";
-import { useT } from "../i18n/useT";
-import { dbx } from "../host/DBXAdapter";
-import { getParser } from "../core/parser";
+import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
+import { GlassButton, GlassSwitch } from '@zakisheriff/liquid-glass';
+import { Icon } from './Icon';
+import { Modal } from './Modal';
+import { GlassMenu } from './GlassMenu';
+import { JsonEditor } from './JsonEditor';
+import { useT } from '../i18n/useT';
+import { dbx } from '../host/DBXAdapter';
+import { getParser } from '../core/parser';
 import {
   csvFileNameToDocumentName,
   csvExportFileName,
@@ -26,15 +26,15 @@ import {
   EXPORT_DELIMITERS,
   IMPORT_DELIMITERS,
   type CsvExportOptions,
-  type CsvImportOptions
-} from "../core/csv";
+  type CsvImportOptions,
+} from '../core/csv';
 import {
   CSV_EXPORT_PREVIEW_RECORD_LIMIT,
   CSV_EXPORT_PREVIEW_SUFFIX,
   CSV_IMPORT_PREVIEW_CHAR_LIMIT,
-  CSV_IMPORT_PREVIEW_SUFFIX
-} from "../config/constants";
-import type { EditorConfig } from "../core/editorConfig";
+  CSV_IMPORT_PREVIEW_SUFFIX,
+} from '../config/constants';
+import type { EditorConfig } from '../core/editorConfig';
 
 interface CsvExportModalProps {
   /** 导出文件名初值 (文档名, 不含 .csv) */
@@ -72,7 +72,7 @@ export function CsvExportModal({
   onOptionsChange,
   onSave,
   onNotify,
-  onClose
+  onClose,
 }: CsvExportModalProps): ReactElement {
   const t = useT();
   const [name, setName] = useState(fileName);
@@ -85,7 +85,7 @@ export function CsvExportModal({
         window.clearTimeout(copyTimerRef.current);
       }
     },
-    []
+    [],
   );
 
   const preview = useMemo<{ csv: string | null; truncated: boolean; error: string | null }>(() => {
@@ -93,9 +93,9 @@ export function CsvExportModal({
       const parsed = JSON.parse(jsonText) as unknown;
       const truncated = Array.isArray(parsed) && parsed.length > CSV_EXPORT_PREVIEW_RECORD_LIMIT;
       const source = truncated ? parsed.slice(0, CSV_EXPORT_PREVIEW_RECORD_LIMIT) : parsed;
-      return { csv: jsonToCsv(source, options) + (truncated ? CSV_EXPORT_PREVIEW_SUFFIX : ""), truncated, error: null };
+      return { csv: jsonToCsv(source, options) + (truncated ? CSV_EXPORT_PREVIEW_SUFFIX : ''), truncated, error: null };
     } catch {
-      return { csv: null, truncated: false, error: "parse" };
+      return { csv: null, truncated: false, error: 'parse' };
     }
   }, [jsonText, options]);
 
@@ -121,9 +121,9 @@ export function CsvExportModal({
           copyTimerRef.current = null;
           setCopied(false);
         }, 2000);
-        onNotify(t("csv.copied"));
+        onNotify(t('csv.copied'));
       } else {
-        setOptionsError("clipboard");
+        setOptionsError('clipboard');
       }
     });
   };
@@ -136,76 +136,76 @@ export function CsvExportModal({
   };
 
   return (
-    <Modal title={t("csv.exportTitle")} icon={<Icon name="table" />} variant="csv-export" onClose={onClose}>
+    <Modal title={t('csv.exportTitle')} icon={<Icon name="table" />} variant="csv-export" onClose={onClose}>
       {(beginClose) => (
         <>
           <div className="modal-contents">
-            <div className="modal-text">{t("csv.enterFileName")}</div>
+            <div className="modal-text">{t('csv.enterFileName')}</div>
             <input type="text" className="regular" value={name} onChange={(event) => setName(event.target.value)} />
             <div className="modal-text">
-              {t("csv.options")}
-              <label className="delimiter-row" title={t("csv.delimiterTitle")}>
-                {t("csv.delimiter")}{" "}
+              {t('csv.options')}
+              <label className="delimiter-row" title={t('csv.delimiterTitle')}>
+                {t('csv.delimiter')}{' '}
                 {/* 原生 select 换成 GlassMenu 选择器: 触发器显示当前值, 项带对勾 (与查询语言选择器同组件) */}
                 <GlassMenu
                   trigger={
                     <>
-                      {EXPORT_DELIMITERS.find((item) => item.value === options.delimiter)?.label ?? options.delimiter}{" "}
+                      {EXPORT_DELIMITERS.find((item) => item.value === options.delimiter)?.label ?? options.delimiter}{' '}
                       <Icon name="caretDown" />
                     </>
                   }
                   triggerClassName="modal-select"
-                  ariaLabel={t("csv.delimiter")}
+                  ariaLabel={t('csv.delimiter')}
                   align="start"
                   entries={EXPORT_DELIMITERS.map((item) => ({
                     key: item.value,
                     label: item.label,
                     checked: options.delimiter === item.value,
                     onSelect: () =>
-                      onOptionsChange({ ...options, delimiter: item.value as CsvExportOptions["delimiter"] })
+                      onOptionsChange({ ...options, delimiter: item.value as CsvExportOptions['delimiter'] }),
                   }))}
                 />
               </label>
-              <label className="switch-row" title={t("csv.headerExportTitle")}>
+              <label className="switch-row" title={t('csv.headerExportTitle')}>
                 <GlassSwitch
                   checked={options.header}
                   onChange={(checked) => onOptionsChange({ ...options, header: checked })}
-                  aria-label={t("csv.header")}
-                />{" "}
-                {t("csv.header")}
+                  aria-label={t('csv.header')}
+                />{' '}
+                {t('csv.header')}
               </label>
-              <label className="switch-row" title={t("csv.flattenObjectTitle")}>
+              <label className="switch-row" title={t('csv.flattenObjectTitle')}>
                 <GlassSwitch
                   checked={options.flattenObject}
                   onChange={(checked) => onOptionsChange({ ...options, flattenObject: checked })}
-                  aria-label={t("csv.flattenObjects")}
-                />{" "}
-                {t("csv.flattenObjects")}
+                  aria-label={t('csv.flattenObjects')}
+                />{' '}
+                {t('csv.flattenObjects')}
               </label>
               <label
-                className={options.flattenObject ? "switch-row" : "switch-row disabled"}
-                title={t("csv.flattenArrayTitle")}
+                className={options.flattenObject ? 'switch-row' : 'switch-row disabled'}
+                title={t('csv.flattenArrayTitle')}
               >
                 <GlassSwitch
                   disabled={!options.flattenObject}
                   checked={options.flattenArray}
                   onChange={(checked) => onOptionsChange({ ...options, flattenArray: checked })}
-                  aria-label={t("csv.flattenArrays")}
-                />{" "}
-                {t("csv.flattenArrays")}
+                  aria-label={t('csv.flattenArrays')}
+                />{' '}
+                {t('csv.flattenArrays')}
               </label>
             </div>
-            <div className={`preview-area${preview.error !== null ? " error" : ""}`}>
+            <div className={`preview-area${preview.error !== null ? ' error' : ''}`}>
               <textarea
                 readOnly
-                wrap={preview.error !== null ? "" : "off"}
-                className={`regular csv-preview${preview.error !== null ? " error" : ""}`}
-                value={preview.error !== null ? t("csv.exportParseError") : (preview.csv ?? "")}
+                wrap={preview.error !== null ? '' : 'off'}
+                className={`regular csv-preview${preview.error !== null ? ' error' : ''}`}
+                value={preview.error !== null ? t('csv.exportParseError') : (preview.csv ?? '')}
               />
               {preview.truncated ? (
                 <div className="truncated-overlay">
                   <div className="truncated">
-                    <Icon name="warning" /> {t("csv.previewTruncated")}
+                    <Icon name="warning" /> {t('csv.previewTruncated')}
                   </div>
                 </div>
               ) : null}
@@ -217,9 +217,9 @@ export function CsvExportModal({
               variant="glass"
               disabled={fullCsv === null}
               onClick={copy}
-              title={t("csv.copyTitle")}
+              title={t('csv.copyTitle')}
             >
-              {copied ? t("csv.copied") : t("csv.copy")}
+              {copied ? t('csv.copied') : t('csv.copy')}
             </GlassButton>
             <GlassButton
               size="sm"
@@ -228,12 +228,12 @@ export function CsvExportModal({
               disabled={fullCsv === null}
               onClick={save}
             >
-              {t("csv.saveToDisk")}
+              {t('csv.saveToDisk')}
             </GlassButton>
             <GlassButton size="sm" variant="glass" onClick={beginClose}>
-              {t("csv.close")}
+              {t('csv.close')}
             </GlassButton>
-            {optionsError !== null ? <span className="error">{t("csv.copyFailed")}</span> : null}
+            {optionsError !== null ? <span className="error">{t('csv.copyFailed')}</span> : null}
           </div>
         </>
       )}
@@ -250,7 +250,7 @@ export function CsvImportModal({
   onImport,
   config,
   dark,
-  onClose
+  onClose,
 }: CsvImportModalProps): ReactElement {
   const t = useT();
   const truncatedText =
@@ -282,54 +282,54 @@ export function CsvImportModal({
   // 预览文本按配置缩进序列化; 解析器与主编辑器同一档 (auto 按内容长度选择)
   const previewContent =
     parsed.json === undefined
-      ? ""
-      : JSON.stringify(parsed.json, null, config.indentation === "\t" ? 4 : config.indentation);
+      ? ''
+      : JSON.stringify(parsed.json, null, config.indentation === '\t' ? 4 : config.indentation);
 
   return (
-    <Modal title={t("csv.importTitle")} icon={<Icon name="table" />} variant="csv-import" onClose={onClose}>
+    <Modal title={t('csv.importTitle')} icon={<Icon name="table" />} variant="csv-import" onClose={onClose}>
       {(beginClose) => (
         <>
           <div className="modal-contents">
-            <div className="modal-text">{t("csv.file")}</div>
+            <div className="modal-text">{t('csv.file')}</div>
             <input type="text" readOnly disabled className="regular" value={fileName} />
             <div className="modal-text">
-              {t("csv.options")}
-              <label className="delimiter-row" title={t("csv.delimiterTitle")}>
-                {t("csv.delimiter")}{" "}
+              {t('csv.options')}
+              <label className="delimiter-row" title={t('csv.delimiterTitle')}>
+                {t('csv.delimiter')}{' '}
                 <GlassMenu
                   trigger={
                     <>
-                      {IMPORT_DELIMITERS.find((item) => item.value === options.delimiter)?.label ?? options.delimiter}{" "}
+                      {IMPORT_DELIMITERS.find((item) => item.value === options.delimiter)?.label ?? options.delimiter}{' '}
                       <Icon name="caretDown" />
                     </>
                   }
                   triggerClassName="modal-select"
-                  ariaLabel={t("csv.delimiter")}
+                  ariaLabel={t('csv.delimiter')}
                   align="start"
                   entries={IMPORT_DELIMITERS.map((item) => ({
                     key: item.value,
                     label: item.label,
                     checked: options.delimiter === item.value,
                     onSelect: () =>
-                      onOptionsChange({ ...options, delimiter: item.value as CsvImportOptions["delimiter"] })
+                      onOptionsChange({ ...options, delimiter: item.value as CsvImportOptions['delimiter'] }),
                   }))}
                 />
               </label>
-              <label className="switch-row" title={t("csv.headerImportTitle")}>
+              <label className="switch-row" title={t('csv.headerImportTitle')}>
                 <GlassSwitch
                   checked={options.header}
                   onChange={(checked) => onOptionsChange({ ...options, header: checked })}
-                  aria-label={t("csv.header")}
-                />{" "}
-                {t("csv.header")}
+                  aria-label={t('csv.header')}
+                />{' '}
+                {t('csv.header')}
               </label>
-              <label className="switch-row" title={t("csv.nestedTitle")}>
+              <label className="switch-row" title={t('csv.nestedTitle')}>
                 <GlassSwitch
                   checked={options.nested}
                   onChange={(checked) => onOptionsChange({ ...options, nested: checked })}
-                  aria-label={t("csv.nestedObjects")}
-                />{" "}
-                {t("csv.nestedObjects")}
+                  aria-label={t('csv.nestedObjects')}
+                />{' '}
+                {t('csv.nestedObjects')}
               </label>
             </div>
             {parsed.error !== null ? <div className="error">{parsed.error}</div> : null}
@@ -351,7 +351,7 @@ export function CsvImportModal({
               {truncated && parsed.error === null ? (
                 <div className="truncated-overlay">
                   <div className="truncated">
-                    <Icon name="warning" /> {t("csv.previewTruncated")}
+                    <Icon name="warning" /> {t('csv.previewTruncated')}
                   </div>
                 </div>
               ) : null}
@@ -364,10 +364,10 @@ export function CsvImportModal({
               disabled={parsed.error !== null}
               onClick={() => importAll(beginClose)}
             >
-              {t("csv.import")}
+              {t('csv.import')}
             </GlassButton>
             <GlassButton size="sm" variant="glass" onClick={beginClose}>
-              {t("csv.close")}
+              {t('csv.close')}
             </GlassButton>
           </div>
         </>

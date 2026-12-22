@@ -6,9 +6,9 @@
  * useT 在 useT.ts 单独导出, 组件按需引用
  */
 
-import type { ReactElement, ReactNode } from "react";
-import { LocaleContext } from "./useT";
-import type { Locale } from "./index";
+import type { ReactElement, ReactNode } from 'react';
+import { LocaleContext } from './useT';
+import type { Locale } from './index';
 
 interface I18nProviderProps {
   locale: Locale;

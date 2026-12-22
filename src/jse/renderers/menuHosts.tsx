@@ -7,11 +7,11 @@
  * nonce 校验: 关闭延时期间若换了另一份菜单, 不能把新菜单关掉.
  */
 
-import { useCallback, useSyncExternalStore } from "react";
-import type { ReactElement } from "react";
-import { closeMenu, getSurface, subscribeMenu } from "../store/menuStore";
-import { useMenuRenderer } from "./rendererContext";
-import { useT } from "../../i18n/useT";
+import { useCallback, useSyncExternalStore } from 'react';
+import type { ReactElement } from 'react';
+import { closeMenu, getSurface, subscribeMenu } from '../store/menuStore';
+import { useMenuRenderer } from './rendererContext';
+import { useT } from '../../i18n/useT';
 
 /** 浮层宿主: 每面板各挂一份, 只有打开菜单的那个实例渲染浮层 */
 export function MenuSurfaceHost({ owner }: { owner: string }): ReactElement {
@@ -31,5 +31,5 @@ export function MenuSurfaceHost({ owner }: { owner: string }): ReactElement {
   if (request === null) {
     return <></>;
   }
-  return <Surface key={request.nonce} request={request} label={t("editor.contextMenu")} onClose={onClose} />;
+  return <Surface key={request.nonce} request={request} label={t('editor.contextMenu')} onClose={onClose} />;
 }

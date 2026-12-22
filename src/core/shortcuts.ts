@@ -18,31 +18,31 @@ interface ShortcutSpec {
 }
 
 const SHORTCUTS = [
-  { id: "save", code: "KeyS", alt: false, shift: false, managed: true },
-  { id: "new", code: "KeyN", alt: false, shift: false, managed: true },
-  { id: "formatted", code: "KeyL", alt: true, shift: false, managed: true },
-  { id: "smartFormatted", code: "KeyL", alt: true, shift: true, managed: true },
-  { id: "minified", code: "KeyM", alt: true, shift: false, managed: true },
-  { id: "keysSorted", code: "KeyK", alt: true, shift: false, managed: true },
-  { id: "keysSortedDeep", code: "KeyK", alt: true, shift: true, managed: true },
-  { id: "search", code: "KeyF", alt: false, shift: false, managed: false },
-  { id: "undo", code: "KeyZ", alt: false, shift: false, managed: false },
-  { id: "redo", code: "KeyZ", alt: false, shift: true, managed: false }
+  { id: 'save', code: 'KeyS', alt: false, shift: false, managed: true },
+  { id: 'new', code: 'KeyN', alt: false, shift: false, managed: true },
+  { id: 'formatted', code: 'KeyL', alt: true, shift: false, managed: true },
+  { id: 'smartFormatted', code: 'KeyL', alt: true, shift: true, managed: true },
+  { id: 'minified', code: 'KeyM', alt: true, shift: false, managed: true },
+  { id: 'keysSorted', code: 'KeyK', alt: true, shift: false, managed: true },
+  { id: 'keysSortedDeep', code: 'KeyK', alt: true, shift: true, managed: true },
+  { id: 'search', code: 'KeyF', alt: false, shift: false, managed: false },
+  { id: 'undo', code: 'KeyZ', alt: false, shift: false, managed: false },
+  { id: 'redo', code: 'KeyZ', alt: false, shift: true, managed: false },
 ] as const satisfies readonly ShortcutSpec[];
 
 type ShortcutEntry = (typeof SHORTCUTS)[number];
 type ManagedEntry = Extract<ShortcutEntry, { managed: true }>;
 
-export type ShortcutId = ShortcutEntry["id"];
-export type ManagedShortcutId = ManagedEntry["id"];
+export type ShortcutId = ShortcutEntry['id'];
+export type ManagedShortcutId = ManagedEntry['id'];
 /** 转换动作 = 受管快捷键中除文档操作 (save/new) 外的部分 */
-export type TransformAction = Exclude<ManagedShortcutId, "save" | "new">;
+export type TransformAction = Exclude<ManagedShortcutId, 'save' | 'new'>;
 
-const IS_MAC = typeof navigator !== "undefined" && /Mac|iPhone|iPad|iPod/.test(navigator.userAgent);
-const MOD_LABEL = IS_MAC ? "⌘" : "Ctrl";
-const ALT_LABEL = IS_MAC ? "⌥" : "Alt";
-const SHIFT_LABEL = IS_MAC ? "⇧" : "Shift";
-const SEPARATOR = IS_MAC ? "" : "+";
+const IS_MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad|iPod/.test(navigator.userAgent);
+const MOD_LABEL = IS_MAC ? '⌘' : 'Ctrl';
+const ALT_LABEL = IS_MAC ? '⌥' : 'Alt';
+const SHIFT_LABEL = IS_MAC ? '⇧' : 'Shift';
+const SEPARATOR = IS_MAC ? '' : '+';
 
 /** 匹配由应用接管的快捷键; 未命中返回 null (交还原生) */
 export function matchManagedShortcut(event: KeyboardEvent): ManagedShortcutId | null {
@@ -57,7 +57,7 @@ export function matchManagedShortcut(event: KeyboardEvent): ManagedShortcutId | 
   }
   const entry = SHORTCUTS.find(
     (spec): spec is ManagedEntry =>
-      spec.managed && spec.code === event.code && spec.alt === event.altKey && spec.shift === event.shiftKey
+      spec.managed && spec.code === event.code && spec.alt === event.altKey && spec.shift === event.shiftKey,
   );
   return entry?.id ?? null;
 }
@@ -76,7 +76,7 @@ export function formatShortcut(id: ShortcutId): string {
   if (spec.alt) {
     parts.push(ALT_LABEL);
   }
-  parts.push(spec.code.replace(/^Key/, ""));
+  parts.push(spec.code.replace(/^Key/, ''));
   return parts.join(SEPARATOR);
 }
 

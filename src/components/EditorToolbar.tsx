@@ -2,26 +2,26 @@
  * 编辑器工具栏: 取代 vanilla-jsoneditor 自带菜单条
  */
 
-import { type ReactElement } from "react";
-import { GlassSegmented } from "@zakisheriff/liquid-glass";
-import { Icon, type IconName } from "./Icon";
-import { useT } from "../i18n/useT";
-import type { ViewMode } from "../core/document";
-import { shortcutParams, type ShortcutId } from "../core/shortcuts";
-import type { MenuAnchor } from "../jse/model/menu";
+import { type ReactElement } from 'react';
+import { GlassSegmented } from '@zakisheriff/liquid-glass';
+import { Icon, type IconName } from './Icon';
+import { useT } from '../i18n/useT';
+import type { ViewMode } from '../core/document';
+import { shortcutParams, type ShortcutId } from '../core/shortcuts';
+import type { MenuAnchor } from '../jse/model/menu';
 
 /** 可委托给编辑器原生菜单按钮的动作 (类名后缀 jse-<action>) */
 export type EditorMenuAction =
-  | "expand-all"
-  | "collapse-all"
-  | "format"
-  | "format-smart"
-  | "compact"
-  | "sort"
-  | "context-menu"
-  | "undo"
-  | "redo"
-  | "search";
+  | 'expand-all'
+  | 'collapse-all'
+  | 'format'
+  | 'format-smart'
+  | 'compact'
+  | 'sort'
+  | 'context-menu'
+  | 'undo'
+  | 'redo'
+  | 'search';
 
 interface EditorToolbarProps {
   mode: ViewMode;
@@ -56,99 +56,99 @@ const TOOLBAR_BUTTONS: Array<Array<ToolButtonSpec>> = [
     // 展开/折叠在三种模式下都可见: tree/table 折叠结构节点, text 折叠代码 (CodeMirror),
     // text 下折叠处显示为省略号占位 (悬浮提示 unfold), 因此 tooltip 用 textLabelKey/textTitleKey 如实描述
     {
-      key: "expand-all",
-      icon: "unfoldVertical",
-      labelKey: "editor.expandAll",
-      titleKey: "editor.expandAllTitle",
-      textLabelKey: "editor.unfoldAll",
-      textTitleKey: "editor.unfoldAllTitle",
-      action: "expand-all"
+      key: 'expand-all',
+      icon: 'unfoldVertical',
+      labelKey: 'editor.expandAll',
+      titleKey: 'editor.expandAllTitle',
+      textLabelKey: 'editor.unfoldAll',
+      textTitleKey: 'editor.unfoldAllTitle',
+      action: 'expand-all',
     },
     {
-      key: "collapse-all",
-      icon: "foldVertical",
-      labelKey: "editor.collapseAll",
-      titleKey: "editor.collapseAllTitle",
-      textLabelKey: "editor.foldAll",
-      textTitleKey: "editor.foldAllTitle",
-      action: "collapse-all"
-    }
+      key: 'collapse-all',
+      icon: 'foldVertical',
+      labelKey: 'editor.collapseAll',
+      titleKey: 'editor.collapseAllTitle',
+      textLabelKey: 'editor.foldAll',
+      textTitleKey: 'editor.foldAllTitle',
+      action: 'collapse-all',
+    },
   ],
   [
     {
-      key: "format",
-      icon: "alignLeft",
-      labelKey: "editor.format",
-      titleKey: "editor.formatTitle",
-      action: "format",
-      modes: ["text"],
-      shortcuts: { shortcut: "formatted" }
+      key: 'format',
+      icon: 'alignLeft',
+      labelKey: 'editor.format',
+      titleKey: 'editor.formatTitle',
+      action: 'format',
+      modes: ['text'],
+      shortcuts: { shortcut: 'formatted' },
     },
     {
-      key: "format-smart",
-      icon: "sparkles",
-      labelKey: "editor.formatSmart",
-      titleKey: "editor.formatSmartTitle",
-      action: "format-smart",
-      modes: ["text"],
-      shortcuts: { shortcut: "smartFormatted" }
+      key: 'format-smart',
+      icon: 'sparkles',
+      labelKey: 'editor.formatSmart',
+      titleKey: 'editor.formatSmartTitle',
+      action: 'format-smart',
+      modes: ['text'],
+      shortcuts: { shortcut: 'smartFormatted' },
     },
     {
-      key: "compact",
-      icon: "compact",
-      labelKey: "editor.compact",
-      titleKey: "editor.compactTitle",
-      action: "compact",
-      modes: ["text"],
-      shortcuts: { shortcut: "minified" }
-    }
+      key: 'compact',
+      icon: 'compact',
+      labelKey: 'editor.compact',
+      titleKey: 'editor.compactTitle',
+      action: 'compact',
+      modes: ['text'],
+      shortcuts: { shortcut: 'minified' },
+    },
   ],
   [
     // sort / transform / 搜索为通用动作, 上下文菜单仅 tree 与 table
     {
-      key: "sort",
-      icon: "sortAsc",
-      labelKey: "editor.sort",
-      titleKey: "editor.sortTitle",
-      action: "sort",
-      shortcuts: { shallow: "keysSorted", deep: "keysSortedDeep" }
+      key: 'sort',
+      icon: 'sortAsc',
+      labelKey: 'editor.sort',
+      titleKey: 'editor.sortTitle',
+      action: 'sort',
+      shortcuts: { shallow: 'keysSorted', deep: 'keysSortedDeep' },
     },
-    { key: "transform", icon: "wand", labelKey: "editor.transform", titleKey: "editor.transformTitle" },
+    { key: 'transform', icon: 'wand', labelKey: 'editor.transform', titleKey: 'editor.transformTitle' },
     {
-      key: "search",
-      icon: "search",
-      labelKey: "editor.search",
-      titleKey: "editor.searchTitle",
-      action: "search",
-      shortcuts: { shortcut: "search" }
+      key: 'search',
+      icon: 'search',
+      labelKey: 'editor.search',
+      titleKey: 'editor.searchTitle',
+      action: 'search',
+      shortcuts: { shortcut: 'search' },
     },
     {
-      key: "context-menu",
-      icon: "more",
-      labelKey: "editor.contextMenu",
-      titleKey: "editor.contextMenuTitle",
-      action: "context-menu",
-      modes: ["tree", "table"]
-    }
+      key: 'context-menu',
+      icon: 'more',
+      labelKey: 'editor.contextMenu',
+      titleKey: 'editor.contextMenuTitle',
+      action: 'context-menu',
+      modes: ['tree', 'table'],
+    },
   ],
   [
     {
-      key: "undo",
-      icon: "undo",
-      labelKey: "editor.undo",
-      titleKey: "editor.undoTitle",
-      action: "undo",
-      shortcuts: { shortcut: "undo" }
+      key: 'undo',
+      icon: 'undo',
+      labelKey: 'editor.undo',
+      titleKey: 'editor.undoTitle',
+      action: 'undo',
+      shortcuts: { shortcut: 'undo' },
     },
     {
-      key: "redo",
-      icon: "redo",
-      labelKey: "editor.redo",
-      titleKey: "editor.redoTitle",
-      action: "redo",
-      shortcuts: { shortcut: "redo" }
-    }
-  ]
+      key: 'redo',
+      icon: 'redo',
+      labelKey: 'editor.redo',
+      titleKey: 'editor.redoTitle',
+      action: 'redo',
+      shortcuts: { shortcut: 'redo' },
+    },
+  ],
 ];
 
 export function EditorToolbar({
@@ -157,15 +157,15 @@ export function EditorToolbar({
   onAction,
   onTransform,
   fullScreen,
-  onExitFullScreen
+  onExitFullScreen,
 }: EditorToolbarProps): ReactElement {
   const t = useT();
 
   // 视图切换用库的 GlassSegmented (iOS 26 分段控件: 整轨液态玻璃, 选中段是可按可拖的透镜)
   const modes: Array<{ id: ViewMode; labelKey: string }> = [
-    { id: "text", labelKey: "editor.modeText" },
-    { id: "tree", labelKey: "editor.modeTree" },
-    { id: "table", labelKey: "editor.modeTable" }
+    { id: 'text', labelKey: 'editor.modeText' },
+    { id: 'tree', labelKey: 'editor.modeTree' },
+    { id: 'table', labelKey: 'editor.modeTable' },
   ];
 
   return (
@@ -175,7 +175,7 @@ export function EditorToolbar({
         options={modes.map((entry) => t(entry.labelKey))}
         value={modes.findIndex((entry) => entry.id === mode)}
         onChange={(index) => onMode(modes[index].id)}
-        aria-label={t("editor.modeGroup")}
+        aria-label={t('editor.modeGroup')}
       />
       {TOOLBAR_BUTTONS.map((group, groupIndex) => {
         const visible = group.filter((spec) => spec.modes === undefined || spec.modes.includes(mode));
@@ -186,7 +186,7 @@ export function EditorToolbar({
           <span key={`group-${groupIndex}`} className="toolbar-group">
             <span className="toolbar-separator" aria-hidden="true" />
             {visible.map((spec) => {
-              const inText = mode === "text";
+              const inText = mode === 'text';
               const label = t(inText && spec.textLabelKey ? spec.textLabelKey : spec.labelKey);
               const titleKey = inText && spec.textTitleKey ? spec.textTitleKey : spec.titleKey;
               const title = t(titleKey, spec.shortcuts === undefined ? undefined : shortcutParams(spec.shortcuts));
@@ -198,7 +198,7 @@ export function EditorToolbar({
                   title={title}
                   aria-label={label}
                   onClick={(event) => {
-                    if (spec.key === "transform") {
+                    if (spec.key === 'transform') {
                       onTransform();
                       return;
                     }
@@ -221,11 +221,11 @@ export function EditorToolbar({
         <button
           type="button"
           className="toolbar-button with-label"
-          title={t("panel.exitFullScreen")}
+          title={t('panel.exitFullScreen')}
           onClick={onExitFullScreen}
         >
           <Icon name="exitFullscreen" />
-          <span>{t("editor.exitFullScreen")}</span>
+          <span>{t('editor.exitFullScreen')}</span>
         </button>
       ) : null}
     </div>

@@ -25,7 +25,7 @@ export interface MenuIconData {
 
 /** 一条普通菜单项: onSelect 是 Adapter 封好的动作, Renderer 只管调用, 不接触 JSE 事件对象 */
 export interface MenuItemEntry {
-  kind: "item";
+  kind: 'item';
   key: string;
   label: string;
   icon?: MenuIconData;
@@ -37,14 +37,14 @@ export interface MenuItemEntry {
 
 /** 分组标题: 对应 JSE 的 label 条目 */
 export interface MenuHeaderEntry {
-  kind: "header";
+  kind: 'header';
   key: string;
   label: string;
 }
 
 /** 分隔线 */
 export interface MenuSeparatorEntry {
-  kind: "separator";
+  kind: 'separator';
   key: string;
 }
 

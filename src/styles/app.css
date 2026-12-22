@@ -7,9 +7,9 @@
   /* 字体与字号: 拉丁字形沿用系统 UI 字体, CJK 依次回落到各平台默认中文黑体
      (macOS 苹方 / Windows 雅黑 / Linux 思源黑体), 三平台都有可读的中文渲染 */
   --main-font-family:
-    -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", system-ui, "PingFang SC",
-    "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC",
-    "Helvetica Neue", Arial, sans-serif;
+    -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI Variable Text', 'Segoe UI', system-ui, 'PingFang SC',
+    'Hiragino Sans GB', 'Microsoft YaHei UI', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Source Han Sans SC',
+    'Helvetica Neue', Arial, sans-serif;
   /* 库组件 (GlassCard / GlassMenu / GlassButton) 读 --lg-font, 统一到同一套三平台字体回退 */
   --lg-font: var(--main-font-family);
   /* 横向 Ellipsis (lucide 三点): 编辑器自渲染的按钮无法塞 React 图标, 用 mask 统一成同一枚 SVG */
@@ -128,7 +128,7 @@
   --jse-selection-background-color: rgb(10 132 255 / 0.16);
   --jse-selection-background-inactive-color: rgb(10 132 255 / 0.1);
   --jse-hover-background-color: rgb(17 24 39 / 0.05);
-  --jse-font-family-mono: "SF Mono", sf-mono, ui-monospace, consolas, menlo, monaco, "Ubuntu Mono", monospace;
+  --jse-font-family-mono: 'SF Mono', sf-mono, ui-monospace, consolas, menlo, monaco, 'Ubuntu Mono', monospace;
   --jse-font-size-mono: 13px;
 }
 
@@ -306,7 +306,7 @@ button {
 
 /* 固定的光斑层: 玻璃表面靠它折射出层次, 不随内容滚动 */
 .app::before {
-  content: "";
+  content: '';
   position: fixed;
   inset: 0;
   z-index: -1;
@@ -600,7 +600,7 @@ body.jse-theme-dark .application-menu__brand {
 }
 
 /* 展开态加深玻璃底, 与库 morph 的按钮形变反馈叠加 (不压 opacity/scale, 让按钮长成菜单) */
-.application-menu .settings-menu-glass > .lg-button[aria-expanded="true"] {
+.application-menu .settings-menu-glass > .lg-button[aria-expanded='true'] {
   --lg-glass-fill: rgb(255 255 255 / 0.66);
   color: var(--lg-text);
 }
@@ -657,7 +657,7 @@ body.jse-theme-dark .application-menu .settings-menu-glass > .lg-button {
   color: var(--lg-text-2);
 }
 
-body.jse-theme-dark .application-menu .settings-menu-glass > .lg-button[aria-expanded="true"] {
+body.jse-theme-dark .application-menu .settings-menu-glass > .lg-button[aria-expanded='true'] {
   --lg-glass-fill: rgb(255 255 255 / 0.16);
   color: var(--lg-text);
 }
@@ -901,7 +901,7 @@ body.jse-theme-dark .app .body .contents-panel .center-panel .draggable-splitter
 }
 
 /* 展开态加深玻璃底, 与库 morph 的按钮形变反馈叠加 (不压 opacity/scale, 让按钮长成菜单) */
-.panel .panel-menu .buttons .lg-button[aria-expanded="true"] {
+.panel .panel-menu .buttons .lg-button[aria-expanded='true'] {
   --lg-glass-fill: rgb(255 255 255 / 0.66);
   color: var(--lg-text);
 }
@@ -969,7 +969,7 @@ body.jse-theme-dark .panel .panel-menu .buttons .lg-button {
   color: var(--lg-text-2);
 }
 
-body.jse-theme-dark .panel .panel-menu .buttons .lg-button[aria-expanded="true"] {
+body.jse-theme-dark .panel .panel-menu .buttons .lg-button[aria-expanded='true'] {
   --lg-glass-fill: rgb(255 255 255 / 0.16);
   color: var(--lg-text);
 }
@@ -1255,7 +1255,7 @@ body.jse-theme-dark .panel .panel-menu .buttons .lg-button[aria-expanded="true"]
 }
 
 .toolbar-button:hover,
-.toolbar-button[aria-expanded="true"] {
+.toolbar-button[aria-expanded='true'] {
   color: var(--lg-text);
 }
 
@@ -1406,7 +1406,7 @@ body.jse-theme-dark .modal .jse-main button.jse-context-menu-pointer:hover {
 
 .panel .jse-main .jse-context-menu-pointer::after,
 .modal .jse-main .jse-context-menu-pointer::after {
-  content: "";
+  content: '';
   flex: none;
   width: 12px;
   height: 12px;
@@ -1538,7 +1538,7 @@ body.jse-theme-dark .modal .jse-main button.jse-context-menu-pointer:hover {
 
 .panel .jse-main .jse-insert-area::before,
 .modal .jse-main .jse-insert-area::before {
-  content: "";
+  content: '';
   position: absolute;
   left: 0;
   right: 0;
@@ -1607,7 +1607,7 @@ body.jse-theme-dark .modal .jse-main .jse-insert-area::before {
 /* ---------- 上下文菜单 (tree / table 右键) ---------- */
 /* 这块 DOM 由编辑器自己渲染, 无法套 React 的玻璃组件, 因此沿用同一套材质令牌:
    半透明底 + backdrop-filter + 发丝边 + 多层投影, 与 GlassMenu 在观感上对齐 */
-:is(.panel .panel-contents, .modal) .jse-contextmenu[role="menu"] {
+:is(.panel .panel-contents, .modal) .jse-contextmenu[role='menu'] {
   padding: 5px;
   border: 1px solid var(--lg-border);
   border-radius: var(--lg-radius-lg);
@@ -1747,13 +1747,13 @@ body.jse-theme-dark .modal .jse-main .jse-insert-area::before {
   color: var(--lg-text-2);
 }
 
-.panel .cm-panel.cm-search input[type="checkbox"],
-.modal .cm-panel.cm-search input[type="checkbox"] {
+.panel .cm-panel.cm-search input[type='checkbox'],
+.modal .cm-panel.cm-search input[type='checkbox'] {
   accent-color: var(--lg-text-3);
 }
 
-.panel .cm-panel.cm-search [name="close"],
-.modal .cm-panel.cm-search [name="close"] {
+.panel .cm-panel.cm-search [name='close'],
+.modal .cm-panel.cm-search [name='close'] {
   border: none;
   background: transparent;
   color: var(--lg-text-2);
@@ -1761,8 +1761,8 @@ body.jse-theme-dark .modal .jse-main .jse-insert-area::before {
   line-height: 1;
 }
 
-.panel .cm-panel.cm-search [name="close"]:hover,
-.modal .cm-panel.cm-search [name="close"]:hover {
+.panel .cm-panel.cm-search [name='close']:hover,
+.modal .cm-panel.cm-search [name='close']:hover {
   background: var(--lg-hover);
   color: var(--lg-text);
 }
@@ -2206,7 +2206,7 @@ body dialog.jse-modal[open] .jse-modal-contents .svelte-select {
    键入会过滤掉所有选项 (变成空列表). 隐藏它后选中值仍由 .selected-item 显示, 点击
    触发器 / chevron 照常展开, 键盘输入不再干扰选项, 退化为普通下拉.
    (hidden 类型的 input 不隐藏 —— 它承载真正的值, 排序逻辑依赖它) */
-body dialog.jse-modal[open] .svelte-select .value-container > input:not([type="hidden"]) {
+body dialog.jse-modal[open] .svelte-select .value-container > input:not([type='hidden']) {
   display: none;
 }
 
@@ -2510,17 +2510,17 @@ body.jse-theme-dark .panel-actions .diff-counter {
 }
 
 /* 库靠 .lg-menu-anchor[data-align] 切换左右对齐; portal 后浮层不在 anchor 内, 宿主补上同名属性 */
-.glass-menu-portal-host[data-align="start"] .lg-menu-surface {
+.glass-menu-portal-host[data-align='start'] .lg-menu-surface {
   right: auto;
   left: 0;
 }
 
-.glass-menu-portal-host[data-align="start"] .lg-menu.lg-glass,
-.glass-menu-portal-host[data-align="start"] .lg-menu__content {
+.glass-menu-portal-host[data-align='start'] .lg-menu.lg-glass,
+.glass-menu-portal-host[data-align='start'] .lg-menu__content {
   transform-origin: top left;
 }
 
-.glass-menu-portal-host[data-align="start"] .lg-menu__content {
+.glass-menu-portal-host[data-align='start'] .lg-menu__content {
   right: auto;
   left: 0;
 }
@@ -3155,7 +3155,7 @@ body.jse-theme-dark .modal-titlebar {
   border: none;
   border-radius: 0;
   background: transparent;
-  font-family: var(--jse-font-family-mono, consolas, menlo, monaco, "Ubuntu Mono", monospace);
+  font-family: var(--jse-font-family-mono, consolas, menlo, monaco, 'Ubuntu Mono', monospace);
   font-size: var(--jse-font-size-mono, 13px);
 }
 
@@ -3440,7 +3440,7 @@ body.jse-theme-dark .modal-titlebar {
 }
 
 .modal .modal-select:hover,
-.modal .modal-select[aria-expanded="true"] {
+.modal .modal-select[aria-expanded='true'] {
   background: var(--lg-glass);
 }
 
@@ -4023,7 +4023,7 @@ body
   :is(
     textarea,
     input:not([readonly]),
-    [contenteditable="true"],
+    [contenteditable='true'],
     .cm-content,
     .jse-key,
     .jse-value,

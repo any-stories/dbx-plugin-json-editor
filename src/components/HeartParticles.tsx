@@ -2,10 +2,10 @@
  * Settings 爱心粒子
  */
 
-import { useEffect, useRef, type ReactElement } from "react";
+import { useEffect, useRef, type ReactElement } from 'react';
 
-const HEART_PRIMARY = "#FDBCDA";
-const HEART_SECONDARY = "#FFCDD2";
+const HEART_PRIMARY = '#FDBCDA';
+const HEART_SECONDARY = '#FFCDD2';
 // 粒子寿命 (秒)
 const DURATION = 2.2;
 const MAX_PARTICLES = 260;
@@ -34,16 +34,16 @@ interface Particle {
 function pointOnHeart(t: number): { x: number; y: number } {
   return {
     x: 160 * Math.pow(Math.sin(t), 3),
-    y: 130 * Math.cos(t) - 50 * Math.cos(2 * t) - 20 * Math.cos(3 * t) - 10 * Math.cos(4 * t) + 25
+    y: 130 * Math.cos(t) - 50 * Math.cos(2 * t) - 20 * Math.cos(3 * t) - 10 * Math.cos(4 * t) + 25,
   };
 }
 
 /** 预烤一颗心形位图, 每帧只 drawImage, 不重画路径 */
 function makeHeartSprite(color: string, outline: boolean): HTMLCanvasElement {
-  const canvas = document.createElement("canvas");
+  const canvas = document.createElement('canvas');
   canvas.width = SPRITE_SIZE * SPRITE_SCALE;
   canvas.height = SPRITE_SIZE * SPRITE_SCALE;
-  const context = canvas.getContext("2d");
+  const context = canvas.getContext('2d');
   if (context === null) {
     return canvas;
   }
@@ -52,7 +52,7 @@ function makeHeartSprite(color: string, outline: boolean): HTMLCanvasElement {
     const point = pointOnHeart(t);
     return {
       x: SPRITE_SIZE / 2 + (point.x * SPRITE_SIZE) / 350,
-      y: SPRITE_SIZE / 2 - (point.y * SPRITE_SIZE) / 350
+      y: SPRITE_SIZE / 2 - (point.y * SPRITE_SIZE) / 350,
     };
   };
   context.beginPath();
@@ -69,7 +69,7 @@ function makeHeartSprite(color: string, outline: boolean): HTMLCanvasElement {
   context.fill();
   // 浅色心形在浅色遮罩上容易糊掉, 补一圈极细的同色系描边保住轮廓
   if (outline) {
-    context.strokeStyle = "rgb(234 129 176 / 0.42)";
+    context.strokeStyle = 'rgb(234 129 176 / 0.42)';
     context.lineWidth = 0.6;
     context.stroke();
   }
@@ -84,7 +84,7 @@ export function HeartParticles(): ReactElement {
     if (canvas === null) {
       return undefined;
     }
-    const context = canvas.getContext("2d");
+    const context = canvas.getContext('2d');
     if (context === null) {
       return undefined;
     }
@@ -127,7 +127,7 @@ export function HeartParticles(): ReactElement {
           vy: -dy,
           age: 0,
           size: SPRITE_SIZE * (0.55 + Math.random() * 0.8),
-          sprite: Math.random() < 0.64 ? 0 : 1
+          sprite: Math.random() < 0.64 ? 0 : 1,
         });
       }
 

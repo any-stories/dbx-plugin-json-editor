@@ -10,7 +10,7 @@
  *   - getSurface 返回稳定引用, 满足 useSyncExternalStore 快照要求
  */
 
-import type { MenuAnchor, MenuRequest } from "../model/menu";
+import type { MenuAnchor, MenuRequest } from '../model/menu';
 
 /** 预约的锚点: TTL 内下一次该 owner 的菜单渲染会被接管 */
 export interface ArmedAnchor {
@@ -63,7 +63,7 @@ export function getSurface(owner: string): MenuRequest | null {
 }
 
 /** 打开一份菜单: nonce 由容器生成 */
-export function openMenu(request: Omit<MenuRequest, "nonce">): void {
+export function openMenu(request: Omit<MenuRequest, 'nonce'>): void {
   nonce += 1;
   const next: MenuRequest = { ...request, nonce };
   stateOf(request.owner).surface = next;

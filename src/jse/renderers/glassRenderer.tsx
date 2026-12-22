@@ -9,13 +9,13 @@
  * 再延时卸载宿主. 视口钳制交给组件的 clampToViewport, 不再逐帧操纵宿主 DOM.
  */
 
-import { useLayoutEffect, useState, type CSSProperties, type ReactElement, type ReactNode } from "react";
-import { createPortal } from "react-dom";
-import { LiquidGlassMenu, type LiquidGlassMenuItem } from "../../components/liquidGlassMenu";
-import type { MenuEntry, MenuIconData } from "../model/menu";
-import type { MenuSurfaceProps } from "./types";
-import { Icon } from "../../components/Icon";
-import { useTimeoutCallback } from "../../hooks/useTimeoutCallback";
+import { useLayoutEffect, useState, type CSSProperties, type ReactElement, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
+import { LiquidGlassMenu, type LiquidGlassMenuItem } from '../../components/liquidGlassMenu';
+import type { MenuEntry, MenuIconData } from '../model/menu';
+import type { MenuSurfaceProps } from './types';
+import { Icon } from '../../components/Icon';
+import { useTimeoutCallback } from '../../hooks/useTimeoutCallback';
 
 /** 菜单宽度: 与原生菜单 (255px) 接近, 但玻璃浮层的内边距更大, 收窄一点更平衡 */
 const MENU_WIDTH = 232;
@@ -40,10 +40,10 @@ const headerLabel = (text: string): ReactNode => <span className="ctx-menu-heade
 /** 中立条目 -> 菜单项; onSelect 已由 Adapter 封好, 这里只加收起 */
 function toGlassItems(entries: MenuEntry[], onSelect: (entry: MenuEntry) => void): LiquidGlassMenuItem[] {
   return entries.map((entry) => {
-    if (entry.kind === "separator") {
+    if (entry.kind === 'separator') {
       return { id: entry.key, label: separatorLabel, disabled: true };
     }
-    if (entry.kind === "header") {
+    if (entry.kind === 'header') {
       return { id: entry.key, label: headerLabel(entry.label), disabled: true };
     }
     return {
@@ -52,7 +52,7 @@ function toGlassItems(entries: MenuEntry[], onSelect: (entry: MenuEntry) => void
       icon: renderIcon(entry.icon),
       disabled: entry.disabled,
       destructive: entry.destructive,
-      onSelect: () => onSelect(entry)
+      onSelect: () => onSelect(entry),
     };
   });
 }
@@ -71,14 +71,14 @@ export function Surface({ request, label, onClose }: MenuSurfaceProps): ReactEle
   };
 
   const items = toGlassItems(request.entries, (entry) => {
-    if (entry.kind === "item") {
+    if (entry.kind === 'item') {
       entry.onSelect();
     }
     setOpen(false);
     closeSoon();
   });
 
-  const align = request.anchor.left + MENU_WIDTH + 16 <= window.innerWidth ? "start" : "end";
+  const align = request.anchor.left + MENU_WIDTH + 16 <= window.innerWidth ? 'start' : 'end';
 
   // 展开期间隐藏锚点处的原生按钮: 浮层是半透明玻璃, 若原生按钮仍在, 会从菜单底下透出来,
   // 看起来像"按钮没变成菜单". 用锚点矩形精确匹配那颗按钮, 不误伤其它实例.
@@ -89,7 +89,7 @@ export function Surface({ request, label, onClose }: MenuSurfaceProps): ReactEle
     if (!open || width <= 0 || height <= 0) {
       return undefined;
     }
-    const source = Array.from(document.querySelectorAll<HTMLElement>(".jse-context-menu-pointer")).find((button) => {
+    const source = Array.from(document.querySelectorAll<HTMLElement>('.jse-context-menu-pointer')).find((button) => {
       const box = button.getBoundingClientRect();
       return (
         Math.abs(box.left - left) < 2 &&
@@ -101,8 +101,8 @@ export function Surface({ request, label, onClose }: MenuSurfaceProps): ReactEle
     if (source === undefined) {
       return undefined;
     }
-    source.classList.add("ctx-menu-origin-hidden");
-    return () => source.classList.remove("ctx-menu-origin-hidden");
+    source.classList.add('ctx-menu-origin-hidden');
+    return () => source.classList.remove('ctx-menu-origin-hidden');
   }, [request.anchor, open]);
 
   // 锚点带尺寸时(行内圆钮/工具栏按钮/插入线), 让库的隐藏触发钮按锚点矩形定位并显形,
@@ -112,12 +112,12 @@ export function Surface({ request, label, onClose }: MenuSurfaceProps): ReactEle
   const hostStyle = {
     left: request.anchor.left,
     top: request.anchor.top,
-    "--morph-w": `${anchorW}px`,
-    "--morph-h": `${anchorH}px`
+    '--morph-w': `${anchorW}px`,
+    '--morph-h': `${anchorH}px`,
   } as CSSProperties;
 
   return createPortal(
-    <div className={`ctx-menu-host ctx-menu-surface${fromButton ? " ctx-menu-from-button" : ""}`} style={hostStyle}>
+    <div className={`ctx-menu-host ctx-menu-surface${fromButton ? ' ctx-menu-from-button' : ''}`} style={hostStyle}>
       <LiquidGlassMenu
         icon={<Icon name="more" />}
         items={items}
@@ -130,6 +130,6 @@ export function Surface({ request, label, onClose }: MenuSurfaceProps): ReactEle
         clampToViewport
       />
     </div>,
-    document.body
+    document.body,
   );
 }

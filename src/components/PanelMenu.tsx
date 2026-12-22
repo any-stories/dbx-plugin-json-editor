@@ -2,20 +2,20 @@
  * 面板菜单
  */
 
-import { useEffect, useLayoutEffect, useRef, useState, type ReactElement, type ReactNode } from "react";
-import { GlassButton } from "@zakisheriff/liquid-glass";
-import { LiquidGlassMenu, type LiquidGlassMenuItem } from "./liquidGlassMenu";
-import { labeled, separator } from "./menuParts";
-import { Icon, type IconName } from "./Icon";
-import { useT } from "../i18n/useT";
-import { CSV_ACCEPT, OPEN_FILE_ACCEPT } from "../config/constants";
-import type { JsonDocument } from "../core/document";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
+import { GlassButton } from '@zakisheriff/liquid-glass';
+import { LiquidGlassMenu, type LiquidGlassMenuItem } from './liquidGlassMenu';
+import { labeled, separator } from './menuParts';
+import { Icon, type IconName } from './Icon';
+import { useT } from '../i18n/useT';
+import { CSV_ACCEPT, OPEN_FILE_ACCEPT } from '../config/constants';
+import type { JsonDocument } from '../core/document';
 
-export type CopyVariant = "formatted" | "smart" | "compacted" | "escaped" | "as-is";
+export type CopyVariant = 'formatted' | 'smart' | 'compacted' | 'escaped' | 'as-is';
 
 interface PanelMenuProps {
   /** 所属面板方位: 决定三个下拉菜单从哪一侧展开 (左面板 start / 右面板 end, 避免越界遮挡) */
-  side: "left" | "right";
+  side: 'left' | 'right';
   /** 面板当前文档; name 为 null 时文档尚未保存命名, 名称按钮不渲染 */
   doc: JsonDocument | null;
   /** Schema 入口状态: active 表示已配置 (type 非 none), error 为解析失败原因 */
@@ -67,7 +67,7 @@ export function PanelMenu({
   onSaveNow,
   onToggleFullScreen,
   fitWidth,
-  onMeasureMenu
+  onMeasureMenu,
 }: PanelMenuProps): ReactElement {
   const t = useT();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -85,10 +85,10 @@ export function PanelMenu({
     if (el === null || onMeasureMenu === undefined) {
       return;
     }
-    const labels = Array.from(el.querySelectorAll<HTMLElement>(".menu-label, .lg-button__label"));
+    const labels = Array.from(el.querySelectorAll<HTMLElement>('.menu-label, .lg-button__label'));
     const prev = labels.map((node) => node.style.display);
     labels.forEach((node) => {
-      node.style.display = "none";
+      node.style.display = 'none';
     });
     const compactWidth = el.getBoundingClientRect().width;
     labels.forEach((node, index) => {
@@ -116,60 +116,60 @@ export function PanelMenu({
 
   const openItems: LiquidGlassMenuItem[] = [
     {
-      label: labeled(t("panel.openFromDisk"), t("panel.openFromDiskTitle")),
+      label: labeled(t('panel.openFromDisk'), t('panel.openFromDiskTitle')),
       icon: <Icon name="laptop" />,
-      onSelect: () => fileInputRef.current?.click()
+      onSelect: () => fileInputRef.current?.click(),
     },
     separator,
     // 隐藏 CSV input 与菜单同级 (accept="text/csv")
     {
-      label: labeled(t("panel.importCsv"), t("panel.importCsvTitle")),
+      label: labeled(t('panel.importCsv'), t('panel.importCsvTitle')),
       icon: <Icon name="table" />,
-      onSelect: () => csvInputRef.current?.click()
-    }
+      onSelect: () => csvInputRef.current?.click(),
+    },
   ];
 
   const saveItems: LiquidGlassMenuItem[] = [
     {
-      label: labeled(t("panel.saveToDisk"), t("panel.saveToDiskTitle")),
+      label: labeled(t('panel.saveToDisk'), t('panel.saveToDiskTitle')),
       icon: <Icon name="laptop" />,
-      onSelect: onSaveDisk
+      onSelect: onSaveDisk,
     },
     separator,
     {
-      label: labeled(t("panel.exportCsv"), t("panel.exportCsvTitle")),
+      label: labeled(t('panel.exportCsv'), t('panel.exportCsvTitle')),
       icon: <Icon name="table" />,
-      onSelect: onExportCsv
-    }
+      onSelect: onExportCsv,
+    },
   ];
 
   // Copy 五变体: (formatted / smart / compacted / escaped / as-is)
   const copyItems: LiquidGlassMenuItem[] = (
     [
-      ["formatted", "panel.copyFormatted", "panel.copyFormattedTitle"],
-      ["smart", "panel.copySmart", "panel.copySmartTitle"],
-      ["compacted", "panel.copyCompacted", "panel.copyCompactedTitle"],
-      ["escaped", "panel.copyEscaped", "panel.copyEscapedTitle"],
-      ["as-is", "panel.copyAsIs", "panel.copyAsIsTitle"]
+      ['formatted', 'panel.copyFormatted', 'panel.copyFormattedTitle'],
+      ['smart', 'panel.copySmart', 'panel.copySmartTitle'],
+      ['compacted', 'panel.copyCompacted', 'panel.copyCompactedTitle'],
+      ['escaped', 'panel.copyEscaped', 'panel.copyEscapedTitle'],
+      ['as-is', 'panel.copyAsIs', 'panel.copyAsIsTitle'],
     ] as Array<[CopyVariant, string, string]>
   ).map(([variant, labelKey, titleKey]) => ({
     label: labeled(t(labelKey), t(titleKey)),
     icon: <Icon name="copy" />,
-    onSelect: () => onCopy(variant)
+    onSelect: () => onCopy(variant),
   }));
 
   return (
-    <div className={`panel-menu${compact ? " compact" : ""}`} ref={menuRef}>
+    <div className={`panel-menu${compact ? ' compact' : ''}`} ref={menuRef}>
       <div className="document-details">
         {/* schema 盾牌仅对已配置 Schema 的文档渲染, 解析失败时进入 error 态 */}
         {doc !== null && schemaStatus.active ? (
           <button
             type="button"
-            className={`menu-button schema${schemaStatus.error !== null ? " error" : ""}`}
+            className={`menu-button schema${schemaStatus.error !== null ? ' error' : ''}`}
             title={
               schemaStatus.error !== null
-                ? t("panel.schemaErrorTitle", { error: schemaStatus.error })
-                : t("panel.schemaTitle")
+                ? t('panel.schemaErrorTitle', { error: schemaStatus.error })
+                : t('panel.schemaTitle')
             }
             onClick={onOpenSchema}
           >
@@ -181,7 +181,7 @@ export function PanelMenu({
           <button
             type="button"
             className="menu-button name"
-            title={t("panel.configureDocument")}
+            title={t('panel.configureDocument')}
             onClick={onOpenProperties}
           >
             {doc.name} <Icon name="edit" />
@@ -189,12 +189,12 @@ export function PanelMenu({
         ) : null}
       </div>
       {/* 常驻 DOM, 未保存时可见 (CSS visibility 控制) */}
-      <div className={`unsaved-changes${doc?.isDirty ? " visible" : ""}`} title={t("panel.unsavedTitle")}>
-        <span>{t("panel.unsavedPrefix")}</span>
+      <div className={`unsaved-changes${doc?.isDirty ? ' visible' : ''}`} title={t('panel.unsavedTitle')}>
+        <span>{t('panel.unsavedPrefix')}</span>
         <button type="button" className="save-now" onClick={onSaveNow}>
-          {t("panel.saveNow")}
+          {t('panel.saveNow')}
         </button>
-        <span>{t("panel.unsavedSuffix")}</span>
+        <span>{t('panel.unsavedSuffix')}</span>
       </div>
       <div className="space" />
       <div className="buttons" ref={buttonsRef}>
@@ -205,17 +205,17 @@ export function PanelMenu({
           variant="glass"
           className="panel-menu-action"
           icon={<Icon name="file" />}
-          title={t("panel.new")}
-          aria-label={t("panel.newLabel")}
+          title={t('panel.new')}
+          aria-label={t('panel.newLabel')}
           onClick={onNew}
         >
-          <span className="menu-label">{t("panel.newLabel")}</span>
+          <span className="menu-label">{t('panel.newLabel')}</span>
         </GlassButton>
         <LiquidGlassMenu
-          icon={menuTrigger("folderOpen", t("panel.open"), t("panel.open"))}
+          icon={menuTrigger('folderOpen', t('panel.open'), t('panel.open'))}
           items={openItems}
-          aria-label={t("panel.open")}
-          align={side === "right" ? "end" : "start"}
+          aria-label={t('panel.open')}
+          align={side === 'right' ? 'end' : 'start'}
           size="sm"
           width={220}
           className="panel-menu-glass"
@@ -231,7 +231,7 @@ export function PanelMenu({
             if (file !== undefined) {
               onImportFile(file);
             }
-            event.target.value = "";
+            event.target.value = '';
           }}
         />
         {/* CSV 隐藏 input 与 Open 菜单同级, 由菜单项触发选择 */}
@@ -245,23 +245,23 @@ export function PanelMenu({
             if (file !== undefined) {
               onImportCsv(file);
             }
-            event.target.value = "";
+            event.target.value = '';
           }}
         />
         <LiquidGlassMenu
-          icon={menuTrigger("save", t("panel.save"), t("panel.save"))}
+          icon={menuTrigger('save', t('panel.save'), t('panel.save'))}
           items={saveItems}
-          aria-label={t("panel.save")}
-          align={side === "right" ? "end" : "start"}
+          aria-label={t('panel.save')}
+          align={side === 'right' ? 'end' : 'start'}
           size="sm"
           width={220}
           className="panel-menu-glass"
         />
         <LiquidGlassMenu
-          icon={menuTrigger("copy", t("panel.copy"), t("panel.copy"))}
+          icon={menuTrigger('copy', t('panel.copy'), t('panel.copy'))}
           items={copyItems}
-          aria-label={t("panel.copy")}
-          align={side === "right" ? "end" : "start"}
+          aria-label={t('panel.copy')}
+          align={side === 'right' ? 'end' : 'start'}
           size="sm"
           width={220}
           className="panel-menu-glass"
@@ -271,11 +271,11 @@ export function PanelMenu({
           variant="glass"
           className="panel-menu-action"
           icon={<Icon name="fullscreen" />}
-          title={t("panel.fullscreen")}
-          aria-label={t("panel.fullscreenLabel")}
+          title={t('panel.fullscreen')}
+          aria-label={t('panel.fullscreenLabel')}
           onClick={onToggleFullScreen}
         >
-          <span className="menu-label">{t("panel.fullscreenLabel")}</span>
+          <span className="menu-label">{t('panel.fullscreenLabel')}</span>
         </GlassButton>
       </div>
     </div>

@@ -12,16 +12,16 @@ import {
   useRef,
   useState,
   type PointerEvent as ReactPointerEvent,
-  type RefObject
-} from "react";
+  type RefObject,
+} from 'react';
 import {
   MENU_CHROME_PX,
   MENU_NAME_MIN_PX,
   MENU_NAME_RESERVE_PX,
   MENU_RESTORE_SLACK_PX,
   SPLITTER_EDGE_RATIO,
-  SPLITTER_RESTORE_RATIO
-} from "../config/constants";
+  SPLITTER_RESTORE_RATIO,
+} from '../config/constants';
 
 interface MenuFit {
   full: number;
@@ -135,7 +135,7 @@ export function useSplitLayout({ ready, paneAreaRef, splitterRef }: SplitLayoutO
         setAreaWidth(Math.max(1, area.getBoundingClientRect().width - splitterW));
       }
     },
-    [paneAreaRef, splitterRef]
+    [paneAreaRef, splitterRef],
   );
 
   // 监听面板区域宽度变化 (窗口缩放 / 全屏等)
@@ -179,7 +179,7 @@ export function useSplitLayout({ ready, paneAreaRef, splitterRef }: SplitLayoutO
     // 漏扣间距会让分母偏大, 分隔条系统性落后指针.
     // 间距从容器 CSS 变量读, 不用子面板 computed margin —— 收起态 margin 被置 0,
     // 但拖拽一进入 resizing 两侧强制可见、间距会恢复, 用快照的 0 会失配跳格.
-    const gap = parseFloat(getComputedStyle(area).getPropertyValue("--panel-gap")) || 0;
+    const gap = parseFloat(getComputedStyle(area).getPropertyValue('--panel-gap')) || 0;
     const available = Math.max(1, areaRect.width - splitterRect.width - gap * 2);
     // ratio 的零点 = 左面板内容区左缘 (面板区左缘 + 一份间距):
     // splitter 左缘 = 该零点 + available * ratio, 两者一致才不会按下即跳一格
@@ -256,11 +256,11 @@ export function useSplitLayout({ ready, paneAreaRef, splitterRef }: SplitLayoutO
         cancelSettle();
       }
     };
-    target.addEventListener("pointermove", onMove, { signal });
-    target.addEventListener("pointerup", onUp, { signal });
-    target.addEventListener("pointercancel", onUp, { signal });
+    target.addEventListener('pointermove', onMove, { signal });
+    target.addEventListener('pointerup', onUp, { signal });
+    target.addEventListener('pointercancel', onUp, { signal });
     // 捕获丢失(窗口失焦/系统接管指针)同样结束拖拽, 窗口外释放的边界
-    target.addEventListener("lostpointercapture", onUp, { signal });
+    target.addEventListener('lostpointercapture', onUp, { signal });
   };
 
   return {
@@ -272,6 +272,6 @@ export function useSplitLayout({ ready, paneAreaRef, splitterRef }: SplitLayoutO
     rightVisible,
     bothVisible: leftVisible && rightVisible,
     onMeasureMenu,
-    onDragStart
+    onDragStart,
   };
 }

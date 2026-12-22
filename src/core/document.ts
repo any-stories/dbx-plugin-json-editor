@@ -6,11 +6,11 @@
  * Document properties > Schema 配置 (JSON Schema 校验)
  */
 
-import naturalCompare from "natural-compare-lite";
-import { isRecord } from "./guards";
-import type { SchemaConfig } from "./schema";
+import naturalCompare from 'natural-compare-lite';
+import { isRecord } from './guards';
+import type { SchemaConfig } from './schema';
 
-export type ViewMode = "tree" | "table" | "text";
+export type ViewMode = 'tree' | 'table' | 'text';
 
 export interface JsonDocument {
   id: string;
@@ -31,7 +31,7 @@ function nextId(): string {
 }
 
 // 新建文档内容为空串 (tree 模式渲染内置欢迎屏)
-export function createDocument(name: string | null, content = ""): JsonDocument {
+export function createDocument(name: string | null, content = ''): JsonDocument {
   const now = Date.now();
   return {
     id: nextId(),
@@ -39,12 +39,12 @@ export function createDocument(name: string | null, content = ""): JsonDocument 
     content,
     isDirty: false,
     createdAt: now,
-    updatedAt: now
+    updatedAt: now,
   };
 }
 
 // 缩进取值: 正整数空格数或制表符 (Configuration > Indentation)
-export type IndentValue = number | "\t";
+export type IndentValue = number | '\t';
 
 // 键排序比较器: 与 JSE 原生 Sort 的 caseInsensitiveNaturalCompare 同语义
 // (大小写不敏感 + 自然排序, item2 排在 item10 前), 浅层与深度排序共用
@@ -71,7 +71,7 @@ export function sortJsonKeys(content: string, indent: IndentValue = 2): string {
   const sorted = Object.fromEntries(
     Object.keys(source)
       .sort(compareKeys)
-      .map((key): [string, unknown] => [key, source[key]])
+      .map((key): [string, unknown] => [key, source[key]]),
   );
   return JSON.stringify(sorted, null, indent);
 }
@@ -85,7 +85,7 @@ export function sortKeysDeep(value: unknown): unknown {
     return Object.fromEntries(
       Object.keys(value)
         .sort(compareKeys)
-        .map((key): [string, unknown] => [key, sortKeysDeep(value[key])])
+        .map((key): [string, unknown] => [key, sortKeysDeep(value[key])]),
     );
   }
   return value;
@@ -99,7 +99,7 @@ export function sortJsonKeysDeep(content: string, indent: IndentValue = 2): stri
 export const SMART_FORMAT_DEFAULT_MAX_LINE_LENGTH = 80;
 
 function isPrimitive(value: unknown): boolean {
-  return value === null || typeof value !== "object";
+  return value === null || typeof value !== 'object';
 }
 
 function withinLineLength(text: string, maxLineLength: number): string | null {
@@ -107,14 +107,14 @@ function withinLineLength(text: string, maxLineLength: number): string | null {
 }
 
 function stringifySmart(value: unknown, depth: number, maxLineLength: number): string {
-  const pad = "  ".repeat(depth);
-  const padIn = "  ".repeat(depth + 1);
+  const pad = '  '.repeat(depth);
+  const padIn = '  '.repeat(depth + 1);
   if (isPrimitive(value)) {
-    return JSON.stringify(value) ?? "null";
+    return JSON.stringify(value) ?? 'null';
   }
   if (Array.isArray(value)) {
     if (value.length === 0) {
-      return "[]";
+      return '[]';
     }
     if (value.every(isPrimitive)) {
       const single = withinLineLength(JSON.stringify(value), maxLineLength);
@@ -123,23 +123,23 @@ function stringifySmart(value: unknown, depth: number, maxLineLength: number): s
       }
     }
     const items = value.map((item) => padIn + stringifySmart(item, depth + 1, maxLineLength));
-    return `[\n${items.join(",\n")}\n${pad}]`;
+    return `[\n${items.join(',\n')}\n${pad}]`;
   }
   const entries = Object.entries(value as Record<string, unknown>);
   if (entries.length === 0) {
-    return "{}";
+    return '{}';
   }
   if (entries.every(([, item]) => isPrimitive(item))) {
-    const lines = entries.map(([key, item]) => `${JSON.stringify(key)}: ${JSON.stringify(item) ?? "null"}`);
-    const single = withinLineLength(`{${lines.join(",")}}`, maxLineLength);
+    const lines = entries.map(([key, item]) => `${JSON.stringify(key)}: ${JSON.stringify(item) ?? 'null'}`);
+    const single = withinLineLength(`{${lines.join(',')}}`, maxLineLength);
     if (single !== null) {
       return single;
     }
   }
   const items = entries.map(
-    ([key, item]) => `${padIn}${JSON.stringify(key)}: ${stringifySmart(item, depth + 1, maxLineLength)}`
+    ([key, item]) => `${padIn}${JSON.stringify(key)}: ${stringifySmart(item, depth + 1, maxLineLength)}`,
   );
-  return `{\n${items.join(",\n")}\n${pad}}`;
+  return `{\n${items.join(',\n')}\n${pad}}`;
 }
 
 export function smartFormatJson(content: string, maxLineLength = SMART_FORMAT_DEFAULT_MAX_LINE_LENGTH): string {

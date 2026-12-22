@@ -7,20 +7,20 @@
  * 嵌在编辑器容器内部 (预览卡片 / 文本域) 顶部, 因此分段控件属于编辑器本身而不是浮在编辑器上方
  */
 
-import type { ReactElement } from "react";
-import { GlassSegmented } from "@zakisheriff/liquid-glass";
-import { Icon, type IconName } from "./Icon";
-import { useT } from "../i18n/useT";
-import type { EditorMenuAction } from "./EditorToolbar";
-import type { ViewMode } from "../core/document";
-import { shortcutParams, type ShortcutId } from "../core/shortcuts";
+import type { ReactElement } from 'react';
+import { GlassSegmented } from '@zakisheriff/liquid-glass';
+import { Icon, type IconName } from './Icon';
+import { useT } from '../i18n/useT';
+import type { EditorMenuAction } from './EditorToolbar';
+import type { ViewMode } from '../core/document';
+import { shortcutParams, type ShortcutId } from '../core/shortcuts';
 
 // 顺序与主工具栏一致 (text / tree / table)
-const MODES: ViewMode[] = ["text", "tree", "table"];
+const MODES: ViewMode[] = ['text', 'tree', 'table'];
 const MODE_LABEL_KEYS: Record<ViewMode, string> = {
-  text: "editor.modeText",
-  tree: "editor.modeTree",
-  table: "editor.modeTable"
+  text: 'editor.modeText',
+  tree: 'editor.modeTree',
+  table: 'editor.modeTable',
 };
 
 interface BarButtonSpec {
@@ -36,42 +36,42 @@ interface BarButtonSpec {
 
 const BAR_BUTTONS: BarButtonSpec[] = [
   {
-    action: "expand-all",
-    icon: "unfoldVertical",
-    labelKey: "editor.expandAll",
-    titleKey: "editor.expandAllTitle",
-    modes: ["tree", "table"]
+    action: 'expand-all',
+    icon: 'unfoldVertical',
+    labelKey: 'editor.expandAll',
+    titleKey: 'editor.expandAllTitle',
+    modes: ['tree', 'table'],
   },
   {
-    action: "collapse-all",
-    icon: "foldVertical",
-    labelKey: "editor.collapseAll",
-    titleKey: "editor.collapseAllTitle",
-    modes: ["tree", "table"]
+    action: 'collapse-all',
+    icon: 'foldVertical',
+    labelKey: 'editor.collapseAll',
+    titleKey: 'editor.collapseAllTitle',
+    modes: ['tree', 'table'],
   },
   {
-    action: "format",
-    icon: "alignLeft",
-    labelKey: "editor.format",
-    titleKey: "editor.formatTitle",
-    modes: ["text"],
-    shortcuts: { shortcut: "formatted" }
+    action: 'format',
+    icon: 'alignLeft',
+    labelKey: 'editor.format',
+    titleKey: 'editor.formatTitle',
+    modes: ['text'],
+    shortcuts: { shortcut: 'formatted' },
   },
   {
-    action: "compact",
-    icon: "compact",
-    labelKey: "editor.compact",
-    titleKey: "editor.compactTitle",
-    modes: ["text"],
-    shortcuts: { shortcut: "minified" }
+    action: 'compact',
+    icon: 'compact',
+    labelKey: 'editor.compact',
+    titleKey: 'editor.compactTitle',
+    modes: ['text'],
+    shortcuts: { shortcut: 'minified' },
   },
   {
-    action: "search",
-    icon: "search",
-    labelKey: "editor.search",
-    titleKey: "editor.searchTitle",
-    shortcuts: { shortcut: "search" }
-  }
+    action: 'search',
+    icon: 'search',
+    labelKey: 'editor.search',
+    titleKey: 'editor.searchTitle',
+    shortcuts: { shortcut: 'search' },
+  },
 ];
 
 interface ModalEditorBarProps {
@@ -94,7 +94,7 @@ export function ModalEditorBar({ mode, onMode, onAction, actions = true }: Modal
         options={MODES.map((entry) => t(MODE_LABEL_KEYS[entry]))}
         value={MODES.indexOf(mode)}
         onChange={(index) => onMode(MODES[index])}
-        aria-label={t("editor.modeGroup")}
+        aria-label={t('editor.modeGroup')}
       />
       {actions ? <span className="toolbar-separator" aria-hidden="true" /> : null}
       {actions

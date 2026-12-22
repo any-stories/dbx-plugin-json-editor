@@ -5,25 +5,25 @@
  * Name 行为 form 提交语义: 名称未变化时 Rename 按钮禁用, 成功后关闭弹框
  */
 
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactElement } from "react";
-import { GlassButton } from "@zakisheriff/liquid-glass";
-import { Modal } from "./Modal";
-import { useT } from "../i18n/useT";
-import { describeSchema, type SchemaConfig } from "../core/schema";
-import type { JsonDocument } from "../core/document";
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactElement } from 'react';
+import { GlassButton } from '@zakisheriff/liquid-glass';
+import { Modal } from './Modal';
+import { useT } from '../i18n/useT';
+import { describeSchema, type SchemaConfig } from '../core/schema';
+import type { JsonDocument } from '../core/document';
 
 const DATE_TIME_FORMATTER = new Intl.DateTimeFormat(undefined, {
-  year: "numeric",
-  month: "2-digit",
-  day: "2-digit",
-  hour: "2-digit",
-  minute: "2-digit",
-  hour12: false
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  hour12: false,
 });
 const INTEGER_FORMATTER = new Intl.NumberFormat(undefined, { maximumFractionDigits: 0 });
 const DECIMAL_FORMATTER = new Intl.NumberFormat(undefined, {
   minimumFractionDigits: 2,
-  maximumFractionDigits: 2
+  maximumFractionDigits: 2,
 });
 
 interface DocumentPropertiesModalProps {
@@ -39,7 +39,7 @@ interface DocumentPropertiesModalProps {
 // 本地日期时间格式化为 YYYY-MM-DD HH:mm (Intl 负责各字段的本地化与补零)
 function formatTimestamp(timestamp: number): string {
   const parts = Object.fromEntries(DATE_TIME_FORMATTER.formatToParts(timestamp).map((part) => [part.type, part.value]));
-  const hour = parts.hour === "24" ? "00" : parts.hour;
+  const hour = parts.hour === '24' ? '00' : parts.hour;
   return `${parts.year}-${parts.month}-${parts.day} ${hour}:${parts.minute}`;
 }
 
@@ -60,11 +60,11 @@ export function DocumentPropertiesModal({
   schemaError,
   onRename,
   onConfigureSchema,
-  onClose
+  onClose,
 }: DocumentPropertiesModalProps): ReactElement {
   const t = useT();
   // 名称按钮仅对已命名文档渲染, 此处 name 恒非空 (null 收敛为空串仅为类型完备)
-  const currentName = doc.name ?? "";
+  const currentName = doc.name ?? '';
   const [draftName, setDraftName] = useState(currentName);
   const nameInputRef = useRef<HTMLInputElement>(null);
 
@@ -76,7 +76,7 @@ export function DocumentPropertiesModal({
   const schema = describeSchema(schemaConfig, schemaError);
 
   return (
-    <Modal title={t("properties.heading")} variant="document-properties" closeOnBackdrop onClose={onClose}>
+    <Modal title={t('properties.heading')} variant="document-properties" closeOnBackdrop onClose={onClose}>
       {(beginClose) => {
         // 提交语义不依赖 <form> 的 submit 事件: 插件 UI 所在的 sandbox iframe 通常没有
         // allow-forms, 浏览器会在派发 submit 之前就中止表单提交, 导致 React 的 onSubmit
@@ -89,7 +89,7 @@ export function DocumentPropertiesModal({
           beginClose();
         };
         const onNameKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-          if (event.key === "Enter") {
+          if (event.key === 'Enter') {
             event.preventDefault();
             rename();
           }
@@ -99,7 +99,7 @@ export function DocumentPropertiesModal({
           <table className="properties">
             <tbody>
               <tr>
-                <th>{t("properties.name")}</th>
+                <th>{t('properties.name')}</th>
                 <td>
                   <div className="document-name">
                     <input
@@ -111,7 +111,7 @@ export function DocumentPropertiesModal({
                       onKeyDown={onNameKeyDown}
                     />
                     <GlassButton size="sm" variant="filled" onClick={rename} disabled={currentName === draftName}>
-                      {t("properties.rename")}
+                      {t('properties.rename')}
                     </GlassButton>
                   </div>
                 </td>
@@ -122,29 +122,29 @@ export function DocumentPropertiesModal({
                 </td>
               </tr>
               <tr>
-                <th title={t("properties.schema")}>{t("properties.schemaLabel")}</th>
+                <th title={t('properties.schema')}>{t('properties.schemaLabel')}</th>
                 <td>
                   <div className="schema-container">
-                    <div className={`schema-description${schema.isError ? " error" : ""}`} title={schema.title}>
+                    <div className={`schema-description${schema.isError ? ' error' : ''}`} title={schema.title}>
                       {schema.description}
                     </div>
                     <GlassButton
                       size="sm"
                       variant="glass"
                       onClick={onConfigureSchema}
-                      title={t("properties.configureSchemaTitle")}
+                      title={t('properties.configureSchemaTitle')}
                     >
-                      {t("properties.configure")}
+                      {t('properties.configure')}
                     </GlassButton>
                   </div>
                 </td>
               </tr>
               <tr>
-                <th>{t("properties.updated")}</th>
+                <th>{t('properties.updated')}</th>
                 <td>{formatTimestamp(doc.updatedAt)}</td>
               </tr>
               <tr>
-                <th>{t("properties.size")}</th>
+                <th>{t('properties.size')}</th>
                 <td>{formatSize(doc.content.length)}</td>
               </tr>
             </tbody>

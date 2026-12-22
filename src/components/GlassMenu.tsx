@@ -5,11 +5,11 @@
  * 分组标题与分隔线映射为禁用的普通项, 由 CSS (:has) 还原成非交互行.
  */
 
-import { useMemo, type ReactElement, type ReactNode } from "react";
-import { LiquidGlassMenu, type LiquidGlassMenuItem } from "./liquidGlassMenu";
+import { useMemo, type ReactElement, type ReactNode } from 'react';
+import { LiquidGlassMenu, type LiquidGlassMenuItem } from './liquidGlassMenu';
 
 export interface GlassMenuItem {
-  type?: "item";
+  type?: 'item';
   key: string;
   label: string;
   icon?: ReactNode;
@@ -21,14 +21,14 @@ export interface GlassMenuItem {
 }
 
 export interface GlassMenuGroup {
-  type: "group";
+  type: 'group';
   key: string;
   header: string;
   items: GlassMenuItem[];
 }
 
 export interface GlassMenuSeparator {
-  type: "separator";
+  type: 'separator';
   key: string;
 }
 
@@ -41,7 +41,7 @@ interface GlassMenuProps {
   triggerClassName?: string;
   entries: GlassMenuEntry[];
   /** end: 菜单右边与触发器右边对齐; start: 左边对齐 */
-  align?: "start" | "end";
+  align?: 'start' | 'end';
   minWidth?: number;
   ariaLabel?: string;
   /** 打开时回调 (面板工具栏用它按模式重算可用项) */
@@ -49,18 +49,18 @@ interface GlassMenuProps {
 }
 
 function isGroup(entry: GlassMenuEntry): entry is GlassMenuGroup {
-  return entry.type === "group";
+  return entry.type === 'group';
 }
 
 export function GlassMenu({
   trigger,
   triggerTitle,
-  triggerClassName = "",
+  triggerClassName = '',
   entries,
-  align = "end",
+  align = 'end',
   minWidth = 220,
-  ariaLabel = "",
-  onOpen
+  ariaLabel = '',
+  onOpen,
 }: GlassMenuProps): ReactElement {
   const items = useMemo<LiquidGlassMenuItem[]>(() => {
     const flat: Array<GlassMenuItem | { key: string; header: string } | { key: string; separator: true }> = [];
@@ -70,18 +70,18 @@ export function GlassMenu({
         flat.push(...entry.items);
         continue;
       }
-      if (entry.type === "separator") {
+      if (entry.type === 'separator') {
         flat.push({ key: entry.key, separator: true });
         continue;
       }
       flat.push(entry);
     }
-    const hasChecks = flat.some((entry) => "onSelect" in entry && entry.checked !== undefined);
+    const hasChecks = flat.some((entry) => 'onSelect' in entry && entry.checked !== undefined);
     return flat.map((entry): LiquidGlassMenuItem => {
-      if ("header" in entry) {
+      if ('header' in entry) {
         return { id: entry.key, label: <div className="glass-menu-header">{entry.header}</div>, disabled: true };
       }
-      if ("separator" in entry) {
+      if ('separator' in entry) {
         return { id: entry.key, label: <div className="glass-menu-separator" />, disabled: true };
       }
       const label = entry.title === undefined ? entry.label : <span title={entry.title}>{entry.label}</span>;
@@ -92,7 +92,7 @@ export function GlassMenu({
         // 有勾选项时给每项都赋 checked, 文字保持对齐
         checked: hasChecks ? entry.checked === true : undefined,
         disabled: entry.disabled,
-        onSelect: entry.onSelect
+        onSelect: entry.onSelect,
       };
     });
   }, [entries]);

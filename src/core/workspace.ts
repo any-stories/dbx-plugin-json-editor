@@ -2,28 +2,28 @@
  * 工作区持久化层
  */
 
-import { dbx } from "../host/DBXAdapter";
-import { createDocument, maxNewDocumentNumber, type JsonDocument, type ViewMode } from "./document";
+import { dbx } from '../host/DBXAdapter';
+import { createDocument, maxNewDocumentNumber, type JsonDocument, type ViewMode } from './document';
 import {
   DEFAULT_EDITOR_CONFIG,
   isEditorConfig,
   parseFontSize,
   type EditorConfig,
-  type IndentValue
-} from "./editorConfig";
-import { isSchemaConfig, NONE_SCHEMA, type SchemaConfig } from "./schema";
+  type IndentValue,
+} from './editorConfig';
+import { isSchemaConfig, NONE_SCHEMA, type SchemaConfig } from './schema';
 import {
   DEFAULT_CSV_EXPORT_OPTIONS,
   DEFAULT_CSV_IMPORT_OPTIONS,
   type CsvExportOptions,
-  type CsvImportOptions
-} from "./csv";
-import { isRecord } from "./guards";
-import { DOC_VALUE_LIMIT, SAMPLE_DOCUMENT_DATA } from "../config/constants";
+  type CsvImportOptions,
+} from './csv';
+import { isRecord } from './guards';
+import { DOC_VALUE_LIMIT, SAMPLE_DOCUMENT_DATA } from '../config/constants';
 
-export type PaneKey = "left" | "right";
+export type PaneKey = 'left' | 'right';
 // 外观三态: auto = 跟随宿主
-export type AppearanceMode = "auto" | "light" | "dark";
+export type AppearanceMode = 'auto' | 'light' | 'dark';
 
 export interface PaneModes {
   left: ViewMode;
@@ -73,7 +73,7 @@ interface WorkspaceSnapshotV3 {
   appearanceMode: AppearanceMode;
   editorConfig: {
     fontSize: number;
-    indentation: 2 | 4 | "tab";
+    indentation: 2 | 4 | 'tab';
     escapeControlCharacters: boolean;
     escapeUnicodeCharacters: boolean;
   };
@@ -111,36 +111,36 @@ export interface WorkspaceState {
 }
 
 function isViewMode(value: unknown): value is ViewMode {
-  return value === "tree" || value === "table" || value === "text";
+  return value === 'tree' || value === 'table' || value === 'text';
 }
 
 function isAppearanceMode(value: unknown): value is AppearanceMode {
-  return value === "auto" || value === "light" || value === "dark";
+  return value === 'auto' || value === 'light' || value === 'dark';
 }
 
 function isPaneModes(value: unknown): value is PaneModes {
   return (
     value !== null &&
-    typeof value === "object" &&
+    typeof value === 'object' &&
     isViewMode((value as PaneModes).left) &&
     isViewMode((value as PaneModes).right)
   );
 }
 
 // v3 旧缩进取值转换: "tab" -> "\t", 其余保留数值
-function migrateIndentation(value: 2 | 4 | "tab"): IndentValue {
-  return value === "tab" ? "\t" : value;
+function migrateIndentation(value: 2 | 4 | 'tab'): IndentValue {
+  return value === 'tab' ? '\t' : value;
 }
 
 // v3 无法识别的字段回退默认值
-function migrateEditorConfigV3(value: WorkspaceSnapshotV3["editorConfig"]): EditorConfig {
+function migrateEditorConfigV3(value: WorkspaceSnapshotV3['editorConfig']): EditorConfig {
   const fontSize = `${parseFontSize(String(value.fontSize)) ?? 14}px`;
   return {
     ...DEFAULT_EDITOR_CONFIG,
     fontSize,
     indentation: migrateIndentation(value.indentation),
     escapeControlCharacters: value.escapeControlCharacters,
-    escapeUnicodeCharacters: value.escapeUnicodeCharacters
+    escapeUnicodeCharacters: value.escapeUnicodeCharacters,
   };
 }
 
@@ -156,30 +156,30 @@ export function defaultWorkspace(): WorkspaceState {
     documents: [first],
     leftId: first.id,
     rightId: null,
-    paneModes: { left: "text", right: "tree" },
-    appearanceMode: "auto",
+    paneModes: { left: 'text', right: 'tree' },
+    appearanceMode: 'auto',
     editorConfig: DEFAULT_EDITOR_CONFIG,
     csvExportOptions: DEFAULT_CSV_EXPORT_OPTIONS,
     csvImportOptions: DEFAULT_CSV_IMPORT_OPTIONS,
-    nameSequence: 0
+    nameSequence: 0,
   };
 }
 
 // 文档元数据校验: schema 字段不合法时回退 none
 function normalizeDocumentMeta(meta: unknown): DocumentMeta | null {
-  if (meta === null || typeof meta !== "object") {
+  if (meta === null || typeof meta !== 'object') {
     return null;
   }
   const candidate = meta as Partial<DocumentMeta>;
-  if (typeof candidate.id !== "string" || (candidate.name !== null && typeof candidate.name !== "string")) {
+  if (typeof candidate.id !== 'string' || (candidate.name !== null && typeof candidate.name !== 'string')) {
     return null;
   }
   return {
     id: candidate.id,
     name: candidate.name,
-    createdAt: typeof candidate.createdAt === "number" ? candidate.createdAt : 0,
-    updatedAt: typeof candidate.updatedAt === "number" ? candidate.updatedAt : 0,
-    schema: isSchemaConfig(candidate.schema) ? candidate.schema : NONE_SCHEMA
+    createdAt: typeof candidate.createdAt === 'number' ? candidate.createdAt : 0,
+    updatedAt: typeof candidate.updatedAt === 'number' ? candidate.updatedAt : 0,
+    schema: isSchemaConfig(candidate.schema) ? candidate.schema : NONE_SCHEMA,
   };
 }
 
@@ -187,7 +187,7 @@ async function loadDocuments(metas: DocumentMeta[]): Promise<JsonDocument[]> {
   const docs: JsonDocument[] = [];
   for (const meta of metas) {
     const content = await dbx.getStorageValue(`doc:${meta.id}`);
-    const text = typeof content === "string" ? content : "";
+    const text = typeof content === 'string' ? content : '';
     docs.push({
       id: meta.id,
       name: meta.name,
@@ -195,7 +195,7 @@ async function loadDocuments(metas: DocumentMeta[]): Promise<JsonDocument[]> {
       isDirty: false,
       schema: meta.schema,
       createdAt: meta.createdAt,
-      updatedAt: meta.updatedAt
+      updatedAt: meta.updatedAt,
     });
   }
   return docs;
@@ -221,9 +221,9 @@ export async function loadWorkspace(): Promise<WorkspaceState> {
     return finalizeState(
       {
         ...restored,
-        editorConfig: migrateEditorConfigV3(restored.editorConfig)
+        editorConfig: migrateEditorConfigV3(restored.editorConfig),
       },
-      docs
+      docs,
     );
   }
 
@@ -233,7 +233,7 @@ export async function loadWorkspace(): Promise<WorkspaceState> {
   }
 
   if (restored.version === 1) {
-    let v1LeftViewMode: ViewMode = "tree";
+    let v1LeftViewMode: ViewMode = 'tree';
     for (const meta of restored.documents) {
       if (meta.id === restored.leftId && isViewMode(meta.viewMode)) {
         v1LeftViewMode = meta.viewMode;
@@ -243,11 +243,11 @@ export async function loadWorkspace(): Promise<WorkspaceState> {
     return finalizeState(
       {
         ...restored,
-        paneModes: { left: v1LeftViewMode, right: "tree" },
-        appearanceMode: "auto",
-        editorConfig: DEFAULT_EDITOR_CONFIG
+        paneModes: { left: v1LeftViewMode, right: 'tree' },
+        appearanceMode: 'auto',
+        editorConfig: DEFAULT_EDITOR_CONFIG,
       },
-      docs
+      docs,
     );
   }
 
@@ -256,9 +256,9 @@ export async function loadWorkspace(): Promise<WorkspaceState> {
 
 // 恢复收尾: 剔除指向不存在文档的 id, 缺省回退到首篇文档
 function finalizeState(
-  snapshot: Pick<WorkspaceSnapshot, "leftId" | "rightId" | "paneModes" | "appearanceMode" | "editorConfig"> &
-    Partial<Pick<WorkspaceSnapshot, "csvExportOptions" | "csvImportOptions" | "nameSequence">>,
-  docs: JsonDocument[]
+  snapshot: Pick<WorkspaceSnapshot, 'leftId' | 'rightId' | 'paneModes' | 'appearanceMode' | 'editorConfig'> &
+    Partial<Pick<WorkspaceSnapshot, 'csvExportOptions' | 'csvImportOptions' | 'nameSequence'>>,
+  docs: JsonDocument[],
 ): WorkspaceState {
   const known = new Set(docs.map((doc) => doc.id));
   const leftId = snapshot.leftId !== null && known.has(snapshot.leftId) ? snapshot.leftId : (docs[0]?.id ?? null);
@@ -267,22 +267,22 @@ function finalizeState(
     documents: docs,
     leftId,
     rightId,
-    paneModes: isPaneModes(snapshot.paneModes) ? snapshot.paneModes : { left: "tree", right: "tree" },
-    appearanceMode: isAppearanceMode(snapshot.appearanceMode) ? snapshot.appearanceMode : "auto",
+    paneModes: isPaneModes(snapshot.paneModes) ? snapshot.paneModes : { left: 'tree', right: 'tree' },
+    appearanceMode: isAppearanceMode(snapshot.appearanceMode) ? snapshot.appearanceMode : 'auto',
     editorConfig: isEditorConfig(snapshot.editorConfig) ? snapshot.editorConfig : DEFAULT_EDITOR_CONFIG,
     csvExportOptions: normalizeCsvExportOptions(snapshot.csvExportOptions),
     csvImportOptions: normalizeCsvImportOptions(snapshot.csvImportOptions),
     // 旧快照缺少 nameSequence 时由文档名称推导 (取现有编号最大值)
     nameSequence:
-      typeof snapshot.nameSequence === "number" && snapshot.nameSequence >= 0
+      typeof snapshot.nameSequence === 'number' && snapshot.nameSequence >= 0
         ? snapshot.nameSequence
-        : maxNewDocumentNumber(docs.map((doc) => doc.name))
+        : maxNewDocumentNumber(docs.map((doc) => doc.name)),
   };
 }
 
 // CSV 选项结构校验
 function isCsvDelimiter(value: unknown): boolean {
-  return value === "," || value === ";" || value === "\t" || value === " ";
+  return value === ',' || value === ';' || value === '\t' || value === ' ';
 }
 
 function normalizeCsvExportOptions(value: unknown): CsvExportOptions {
@@ -291,9 +291,9 @@ function normalizeCsvExportOptions(value: unknown): CsvExportOptions {
   }
   return {
     header: value.header === true,
-    delimiter: isCsvDelimiter(value.delimiter) ? (value.delimiter as CsvExportOptions["delimiter"]) : ",",
+    delimiter: isCsvDelimiter(value.delimiter) ? (value.delimiter as CsvExportOptions['delimiter']) : ',',
     flattenObject: value.flattenObject === true,
-    flattenArray: value.flattenArray === true
+    flattenArray: value.flattenArray === true,
   };
 }
 
@@ -304,10 +304,10 @@ function normalizeCsvImportOptions(value: unknown): CsvImportOptions {
   return {
     header: value.header === true,
     delimiter:
-      value.delimiter === "auto" || isCsvDelimiter(value.delimiter)
-        ? (value.delimiter as CsvImportOptions["delimiter"])
-        : "auto",
-    nested: value.nested === true
+      value.delimiter === 'auto' || isCsvDelimiter(value.delimiter)
+        ? (value.delimiter as CsvImportOptions['delimiter'])
+        : 'auto',
+    nested: value.nested === true,
   };
 }
 
@@ -320,7 +320,7 @@ export function toSnapshot(state: WorkspaceState): WorkspaceSnapshot {
       name,
       schema,
       createdAt,
-      updatedAt
+      updatedAt,
     })),
     leftId: state.leftId,
     rightId: state.rightId,
@@ -329,7 +329,7 @@ export function toSnapshot(state: WorkspaceState): WorkspaceSnapshot {
     editorConfig: state.editorConfig,
     csvExportOptions: state.csvExportOptions,
     csvImportOptions: state.csvImportOptions,
-    nameSequence: state.nameSequence
+    nameSequence: state.nameSequence,
   };
 }
 

@@ -6,16 +6,16 @@
  * 用 createElement 而非 JSX, 使本模块保持 .ts (无组件导出), 不触发 fast-refresh 警告.
  */
 
-import { createElement, type ReactNode } from "react";
-import type { LiquidGlassMenuItem } from "./liquidGlassMenu";
+import { createElement, type ReactNode } from 'react';
+import type { LiquidGlassMenuItem } from './liquidGlassMenu';
 
 /** 禁用空项承载的分隔线 (CSS 去掉按钮外观) */
 export const separator: LiquidGlassMenuItem = {
-  label: createElement("span", { className: "ctx-menu-sep" }),
-  disabled: true
+  label: createElement('span', { className: 'ctx-menu-sep' }),
+  disabled: true,
 };
 
 /** 库的菜单项没有 title 字段, 悬浮说明挂在文案元素上 */
 export function labeled(label: string, title: string): ReactNode {
-  return createElement("span", { title }, label);
+  return createElement('span', { title }, label);
 }

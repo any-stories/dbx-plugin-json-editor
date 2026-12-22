@@ -14,7 +14,7 @@
  * enabled 变化只触发幂等的 release, 不会二次抢焦点.
  */
 
-import { useCallback, useLayoutEffect, useRef, type RefObject } from "react";
+import { useCallback, useLayoutEffect, useRef, type RefObject } from 'react';
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"]), [contenteditable="true"]';
@@ -59,7 +59,7 @@ function recomputeInert(): void {
 /** 取 dialog 内可见且可聚焦的元素, 按 DOM 顺序 */
 function focusableIn(dialog: HTMLElement): HTMLElement[] {
   return Array.from(dialog.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(
-    (element) => element.getClientRects().length > 0 && getComputedStyle(element).visibility !== "hidden"
+    (element) => element.getClientRects().length > 0 && getComputedStyle(element).visibility !== 'hidden',
   );
 }
 
@@ -87,7 +87,7 @@ export function useDialogFocus(layerRef: RefObject<HTMLElement | null>, enabled 
       return;
     }
     state.released = true;
-    state.layer.removeEventListener("keydown", state.onKeyDown);
+    state.layer.removeEventListener('keydown', state.onKeyDown);
     activeLayers.delete(state.layer);
     recomputeInert();
     // 焦点归还: 触发元素仍在则回到它, 否则退回 body, 不留空窗
@@ -109,7 +109,7 @@ export function useDialogFocus(layerRef: RefObject<HTMLElement | null>, enabled 
     const returnTarget = active instanceof HTMLElement ? active : null;
 
     const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.key !== "Tab" || event.isComposing) {
+      if (event.key !== 'Tab' || event.isComposing) {
         return;
       }
       const items = focusableIn(dialog);
@@ -134,7 +134,7 @@ export function useDialogFocus(layerRef: RefObject<HTMLElement | null>, enabled 
     activeLayers.add(layer);
     recomputeInert();
     (focusableIn(dialog)[0] ?? dialog).focus({ preventScroll: true });
-    layer.addEventListener("keydown", onKeyDown);
+    layer.addEventListener('keydown', onKeyDown);
 
     return () => {
       release();

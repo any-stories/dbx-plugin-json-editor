@@ -2,18 +2,18 @@
  * Nice Day Card 弹窗组件
  */
 
-import { useEffect, useRef, useState, type ReactElement } from "react";
-import { createPortal } from "react-dom";
-import { GlassButton, GlassCard, SPRINGS, createSpring, usePress } from "@zakisheriff/liquid-glass";
-import { Icon } from "./Icon";
-import { HeartParticles } from "./HeartParticles";
-import { useT } from "../i18n/useT";
-import { useModalFade } from "../hooks/useModalFade";
-import { useDialogFocus } from "../hooks/useDialogFocus";
-import { rejectBackdropClick } from "../core/dialogFeedback";
-import { BODY_LINES, HEART_ICON, NICE_DAY_LABEL, QUESTION_TEXT } from "../config/niceDay";
+import { useEffect, useRef, useState, type ReactElement } from 'react';
+import { createPortal } from 'react-dom';
+import { GlassButton, GlassCard, SPRINGS, createSpring, usePress } from '@zakisheriff/liquid-glass';
+import { Icon } from './Icon';
+import { HeartParticles } from './HeartParticles';
+import { useT } from '../i18n/useT';
+import { useModalFade } from '../hooks/useModalFade';
+import { useDialogFocus } from '../hooks/useDialogFocus';
+import { rejectBackdropClick } from '../core/dialogFeedback';
+import { BODY_LINES, HEART_ICON, NICE_DAY_LABEL, QUESTION_TEXT } from '../config/niceDay';
 
-const DATE_FORMATTER = new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", year: "numeric" });
+const DATE_FORMATTER = new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
 const TYPE_INTERVAL_MS = 34;
 const ERASE_INTERVAL_MS = 24;
 const HOLD_AFTER_QUESTION_MS = 900;
@@ -22,7 +22,7 @@ const PAUSE_AFTER_ERASE_MS = 420;
 /** 打字机时间线 */
 const TYPE_FRAMES: Array<{ text: string; delay: number }> = (() => {
   const frames: Array<{ text: string; delay: number }> = [];
-  const answer = BODY_LINES.join("\n");
+  const answer = BODY_LINES.join('\n');
   for (let i = 1; i <= QUESTION_TEXT.length; i++) {
     frames.push({ text: QUESTION_TEXT.slice(0, i), delay: TYPE_INTERVAL_MS });
   }
@@ -30,7 +30,7 @@ const TYPE_FRAMES: Array<{ text: string; delay: number }> = (() => {
   for (let i = QUESTION_TEXT.length - 1; i >= 0; i--) {
     frames.push({ text: QUESTION_TEXT.slice(0, i), delay: ERASE_INTERVAL_MS });
   }
-  frames.push({ text: "", delay: PAUSE_AFTER_ERASE_MS });
+  frames.push({ text: '', delay: PAUSE_AFTER_ERASE_MS });
   for (let i = 1; i <= answer.length; i++) {
     frames.push({ text: answer.slice(0, i), delay: TYPE_INTERVAL_MS });
   }
@@ -65,13 +65,13 @@ export function NiceDayCard({ onClose }: NiceDayCardProps): ReactElement {
   // ESC 关闭 (同样走淡出)
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
+      if (event.key === 'Escape') {
         event.stopPropagation();
         beginClose();
       }
     };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
   }, [beginClose]);
 
   // 站点同款 GlassCard 材质 (surface 折射) + 按压/拖拽的果冻形变
@@ -108,10 +108,10 @@ export function NiceDayCard({ onClose }: NiceDayCardProps): ReactElement {
       baseLeft = rect.left;
       baseTop = rect.top;
     };
-    const clamp = (value: number, axis: "x" | "y"): number => {
-      const size = axis === "x" ? blob.offsetWidth : blob.offsetHeight;
-      const viewport = axis === "x" ? window.innerWidth : window.innerHeight;
-      const start = axis === "x" ? baseLeft : baseTop;
+    const clamp = (value: number, axis: 'x' | 'y'): number => {
+      const size = axis === 'x' ? blob.offsetWidth : blob.offsetHeight;
+      const viewport = axis === 'x' ? window.innerWidth : window.innerHeight;
+      const start = axis === 'x' ? baseLeft : baseTop;
       const low = Math.min(12 - start, viewport - size - 12 - start);
       const high = Math.max(12 - start, viewport - size - 12 - start);
       return Math.max(low, Math.min(value, high));
@@ -121,14 +121,14 @@ export function NiceDayCard({ onClose }: NiceDayCardProps): ReactElement {
     let drag: { id: number; dx: number; dy: number } | null = null;
 
     const down = (event: PointerEvent) => {
-      if (event.button !== 0 || (event.target as HTMLElement).closest("button") !== null) {
+      if (event.button !== 0 || (event.target as HTMLElement).closest('button') !== null) {
         return;
       }
       measureBase();
       drag = {
         id: event.pointerId,
         dx: event.clientX - baseLeft - x,
-        dy: event.clientY - baseTop - y
+        dy: event.clientY - baseTop - y,
       };
       try {
         blob.setPointerCapture(event.pointerId);
@@ -137,15 +137,15 @@ export function NiceDayCard({ onClose }: NiceDayCardProps): ReactElement {
       }
       springX.tune(SPRINGS.drag);
       springY.tune(SPRINGS.drag);
-      blob.dataset.dragging = "";
+      blob.dataset.dragging = '';
     };
 
     const move = (event: PointerEvent) => {
       if (drag === null || event.pointerId !== drag.id) {
         return;
       }
-      springX.set(clamp(event.clientX - drag.dx - baseLeft, "x"));
-      springY.set(clamp(event.clientY - drag.dy - baseTop, "y"));
+      springX.set(clamp(event.clientX - drag.dx - baseLeft, 'x'));
+      springY.set(clamp(event.clientY - drag.dy - baseTop, 'y'));
     };
 
     const up = (event: PointerEvent) => {
@@ -156,8 +156,8 @@ export function NiceDayCard({ onClose }: NiceDayCardProps): ReactElement {
       delete blob.dataset.dragging;
       springX.tune(SPRINGS.release);
       springY.tune(SPRINGS.release);
-      springX.set(clamp(springX.target, "x"));
-      springY.set(clamp(springY.target, "y"));
+      springX.set(clamp(springX.target, 'x'));
+      springY.set(clamp(springY.target, 'y'));
       try {
         if (blob.hasPointerCapture(event.pointerId)) {
           blob.releasePointerCapture(event.pointerId);
@@ -169,32 +169,32 @@ export function NiceDayCard({ onClose }: NiceDayCardProps): ReactElement {
 
     const onResize = () => {
       measureBase();
-      springX.set(clamp(springX.target, "x"));
-      springY.set(clamp(springY.target, "y"));
+      springX.set(clamp(springX.target, 'x'));
+      springY.set(clamp(springY.target, 'y'));
     };
 
-    blob.addEventListener("pointerdown", down);
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", up);
-    window.addEventListener("pointercancel", up);
-    window.addEventListener("resize", onResize);
+    blob.addEventListener('pointerdown', down);
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up);
+    window.addEventListener('resize', onResize);
     return () => {
-      blob.removeEventListener("pointerdown", down);
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", up);
-      window.removeEventListener("pointercancel", up);
-      window.removeEventListener("resize", onResize);
+      blob.removeEventListener('pointerdown', down);
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', up);
+      window.removeEventListener('resize', onResize);
       springX.stop();
       springY.stop();
     };
   }, []);
 
   const bodyTyped = frame < TYPE_FRAMES.length ? TYPE_FRAMES[frame].text : TYPE_FRAMES[TYPE_FRAMES.length - 1].text;
-  const bodyLines = bodyTyped.split("\n");
+  const bodyLines = bodyTyped.split('\n');
   const caret = <span className="nice-day-caret" aria-hidden="true" />;
 
   return createPortal(
-    <div ref={layerRef} className={`nice-day-layer${closing ? " is-closing" : ""}`}>
+    <div ref={layerRef} className={`nice-day-layer${closing ? ' is-closing' : ''}`}>
       {/* 遮罩纯视觉: 点空白处不关闭, 只留 Esc 与右上角关闭按钮两个入口.
           点空白给一次卡片抖动反馈, 否则用户会以为点击没生效;
           pointer-events 仍由 CSS 保持 auto, 拦住点击不穿透到下层编辑器.
@@ -230,8 +230,8 @@ export function NiceDayCard({ onClose }: NiceDayCardProps): ReactElement {
               variant="glass"
               className="nice-day-close"
               icon={<Icon name="close" />}
-              title={t("app.closeDialog")}
-              aria-label={t("app.closeDialog")}
+              title={t('app.closeDialog')}
+              aria-label={t('app.closeDialog')}
               onClick={beginClose}
             />
           </div>
@@ -248,6 +248,6 @@ export function NiceDayCard({ onClose }: NiceDayCardProps): ReactElement {
         </GlassCard>
       </div>
     </div>,
-    document.body
+    document.body,
   );
 }

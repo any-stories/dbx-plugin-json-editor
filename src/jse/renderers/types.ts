@@ -7,8 +7,8 @@
  * 因此换一套 UI 只需替换注入的 MenuRenderer, 上层调用点不动.
  */
 
-import type { ComponentType } from "react";
-import type { MenuRequest } from "../model/menu";
+import type { ComponentType } from 'react';
+import type { MenuRequest } from '../model/menu';
 
 /** 独立浮层的 props: 请求已由宿主按 owner 过滤, Renderer 只管展示 */
 export interface MenuSurfaceProps {

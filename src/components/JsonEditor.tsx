@@ -9,8 +9,8 @@
  * 不用 vanilla-jsoneditor 的 createAjvValidator: 它内部 new Function 会被插件沙箱 CSP 拦下.
  */
 
-import { forwardRef, useEffect, useId, useImperativeHandle, useRef } from "react";
-import type { CSSProperties } from "react";
+import { forwardRef, useEffect, useId, useImperativeHandle, useRef } from 'react';
+import type { CSSProperties } from 'react';
 import {
   createJSONEditor,
   isTextContent,
@@ -22,45 +22,45 @@ import {
   type JSONParser,
   type JSONSchema,
   type OnRenderValue,
-  type QueryLanguage
-} from "vanilla-jsoneditor";
-import "vanilla-jsoneditor/themes/jse-theme-dark.css";
-import type { JSONPath } from "../core/diff";
-import type { ViewMode } from "../core/document";
-import type { EditorConfig } from "../core/editorConfig";
-import { createJsonSchemaValidator } from "../core/schemaValidator";
+  type QueryLanguage,
+} from 'vanilla-jsoneditor';
+import 'vanilla-jsoneditor/themes/jse-theme-dark.css';
+import type { JSONPath } from '../core/diff';
+import type { ViewMode } from '../core/document';
+import type { EditorConfig } from '../core/editorConfig';
+import { createJsonSchemaValidator } from '../core/schemaValidator';
 import {
   handleRenderContextMenu,
   openSelectionContextMenu,
-  JSE_OWNER_ATTRIBUTE
-} from "../jse/adapters/contextMenuAdapter";
-import { disposeOwner } from "../jse/store/menuStore";
-import type { MenuAnchor } from "../jse/model/menu";
-import { MenuSurfaceHost } from "../jse/renderers/menuHosts";
+  JSE_OWNER_ATTRIBUTE,
+} from '../jse/adapters/contextMenuAdapter';
+import { disposeOwner } from '../jse/store/menuStore';
+import type { MenuAnchor } from '../jse/model/menu';
+import { MenuSurfaceHost } from '../jse/renderers/menuHosts';
 
 type EditorInstance = ReturnType<typeof createJSONEditor>;
 // 编辑器运行时接受 (string | number)[] 路径, 类型层为 string[] (immutable-json-patch), 调用点显式收窄
-type EditorPath = Parameters<EditorInstance["scrollTo"]>[0];
+type EditorPath = Parameters<EditorInstance['scrollTo']>[0];
 
 const MODE_MAP: Record<ViewMode, Mode> = {
   tree: Mode.tree,
   table: Mode.table,
-  text: Mode.text
+  text: Mode.text,
 };
 
 function modeToViewMode(mode: Mode): ViewMode {
   if (mode === Mode.table) {
-    return "table";
+    return 'table';
   }
   if (mode === Mode.text) {
-    return "text";
+    return 'text';
   }
-  return "tree";
+  return 'tree';
 }
 
 // json 内容 -> 文本: 必须走配置的解析器 (lossless), 否则原生 JSON.stringify 会把
 // LosslessNumber 展开成 { value, isLosslessNumber } 对象, 文档被写坏且对比出现假差异
-function toText(value: Content, parser: JSONParser | undefined, indentation: EditorConfig["indentation"]): string {
+function toText(value: Content, parser: JSONParser | undefined, indentation: EditorConfig['indentation']): string {
   if (isTextContent(value)) {
     return value.text;
   }
@@ -71,7 +71,7 @@ function toText(value: Content, parser: JSONParser | undefined, indentation: Edi
       return text;
     }
   }
-  return JSON.stringify(json, null, indentation) ?? "";
+  return JSON.stringify(json, null, indentation) ?? '';
 }
 
 // 未配置 Schema 时走编辑器内置渲染;
@@ -141,9 +141,9 @@ export const JsonEditor = forwardRef<JsonEditorHandle, JsonEditorProps>(function
     queryLanguages,
     queryLanguageId,
     onChange,
-    onModeChange
+    onModeChange,
   },
-  ref
+  ref,
 ) {
   const containerRef = useRef<HTMLDivElement>(null);
   const editorRef = useRef<EditorInstance | null>(null);
@@ -183,9 +183,9 @@ export const JsonEditor = forwardRef<JsonEditorHandle, JsonEditorProps>(function
       openContextMenu: (anchor: MenuAnchor | null) =>
         openSelectionContextMenu(ownerRef.current, containerRef.current, anchor),
       scrollTo: (path: JSONPath) => editorRef.current?.scrollTo(path as EditorPath) ?? Promise.resolve(),
-      findElement: (path: JSONPath) => editorRef.current?.findElement(path as EditorPath)
+      findElement: (path: JSONPath) => editorRef.current?.findElement(path as EditorPath),
     }),
-    []
+    [],
   );
 
   useEffect(() => {
@@ -223,8 +223,8 @@ export const JsonEditor = forwardRef<JsonEditorHandle, JsonEditorProps>(function
         },
         onChangeMode: (next: Mode) => {
           modeChangeRef.current?.(modeToViewMode(next));
-        }
-      } satisfies JSONEditorPropsOptional
+        },
+      } satisfies JSONEditorPropsOptional,
     });
     editorRef.current = editor;
     return () => {
@@ -240,7 +240,7 @@ export const JsonEditor = forwardRef<JsonEditorHandle, JsonEditorProps>(function
   // (实例只建一次, 建时那版回调读 ref; 若不再推, 开关比较后已渲染的行不会拿到 diff-* 类)
   useEffect(() => {
     editorRef.current?.updateProps({
-      onClassName: (path, value) => classNameRef.current?.(path, value)
+      onClassName: (path, value) => classNameRef.current?.(path, value),
     });
   }, [onClassName]);
 
@@ -255,20 +255,20 @@ export const JsonEditor = forwardRef<JsonEditorHandle, JsonEditorProps>(function
       tabSize: config.tabSize,
       escapeControlCharacters: config.escapeControlCharacters,
       escapeUnicodeCharacters: config.escapeUnicodeCharacters,
-      flattenColumns: config.flattenColumns
+      flattenColumns: config.flattenColumns,
     });
   }, [
     config.indentation,
     config.tabSize,
     config.escapeControlCharacters,
     config.escapeUnicodeCharacters,
-    config.flattenColumns
+    config.flattenColumns,
   ]);
 
   // Document properties 弹框: JSON Schema 校验与 enum 下拉即时生效
   // schema 经纯 JS 校验器转为 validator; 调用方按文档配置缓存解析结果, 本层再按
   // Schema 内容签名去重, 内容等价时跳过重建, 避免重复构造校验函数
-  const schemaSignature = schema === null ? "" : JSON.stringify(schema);
+  const schemaSignature = schema === null ? '' : JSON.stringify(schema);
   const appliedSchemaRef = useRef<string | null>(null);
   useEffect(() => {
     if (appliedSchemaRef.current === schemaSignature) {
@@ -281,7 +281,7 @@ export const JsonEditor = forwardRef<JsonEditorHandle, JsonEditorProps>(function
     const validator = schema === null ? undefined : createJsonSchemaValidator(schema);
     editorRef.current?.updateProps({
       validator,
-      onRenderValue: createSchemaValueRenderer(schema)
+      onRenderValue: createSchemaValueRenderer(schema),
     });
   }, [schema, schemaSignature]);
 
@@ -302,15 +302,15 @@ export const JsonEditor = forwardRef<JsonEditorHandle, JsonEditorProps>(function
 
   // 字号不属于编辑器 props, 通过 CSS 变量覆盖 (普通文本与等宽文本同值)
   const fontSizeStyle = {
-    "--jse-font-size": config.fontSize,
-    "--jse-font-size-mono": config.fontSize
+    '--jse-font-size': config.fontSize,
+    '--jse-font-size-mono': config.fontSize,
   } as CSSProperties;
 
   return (
     <>
       <div
         ref={containerRef}
-        className={`jse-host ${dark ? "jse-theme-dark" : ""}`}
+        className={`jse-host ${dark ? 'jse-theme-dark' : ''}`}
         style={fontSizeStyle}
         {...{ [JSE_OWNER_ATTRIBUTE]: owner }}
       />

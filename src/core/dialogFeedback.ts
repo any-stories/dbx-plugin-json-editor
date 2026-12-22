@@ -5,15 +5,15 @@
  * 纯 DOM 动画, 不依赖 React 状态, 可重复触发且不重挂载弹窗内容.
  */
 
-const REJECT_ANIMATION_ID = "dialog-backdrop-rejected";
+const REJECT_ANIMATION_ID = 'dialog-backdrop-rejected';
 
 const SHAKE_KEYFRAMES: Keyframe[] = [
-  { transform: "translateX(0)" },
-  { transform: "translateX(-7px)" },
-  { transform: "translateX(6px)" },
-  { transform: "translateX(-4px)" },
-  { transform: "translateX(2px)" },
-  { transform: "translateX(0)" }
+  { transform: 'translateX(0)' },
+  { transform: 'translateX(-7px)' },
+  { transform: 'translateX(6px)' },
+  { transform: 'translateX(-4px)' },
+  { transform: 'translateX(2px)' },
+  { transform: 'translateX(0)' },
 ];
 
 // 减少动态效果时改用不位移的亮度脉冲, 保留"点不到"的反馈语义
@@ -28,13 +28,13 @@ export function rejectBackdropClick(target: Element | null): void {
   });
 
   const reduced =
-    typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
+    typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
   target.animate(reduced ? PULSE_KEYFRAMES : SHAKE_KEYFRAMES, {
     id: REJECT_ANIMATION_ID,
     duration: reduced ? 220 : 360,
-    easing: "ease-in-out",
+    easing: 'ease-in-out',
     // 位移叠加到元素现有 transform 上, 不覆盖 (NiceDay 卡片被拖拽过有 translate3d,
     // 直接写 transform 会让它跳回原点抖动、结束再跳回)
-    composite: reduced ? "replace" : "add"
+    composite: reduced ? 'replace' : 'add',
   });
 }

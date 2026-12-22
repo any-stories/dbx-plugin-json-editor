@@ -5,7 +5,7 @@
  * 供菜单浮层关闭延时等场景使用, 避免在各组件里重复写 timer + cleanup.
  */
 
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef } from 'react';
 
 export function useTimeoutCallback(callback: () => void, defaultDelay: number): (delay?: number) => void {
   const callbackRef = useRef(callback);
@@ -21,7 +21,7 @@ export function useTimeoutCallback(callback: () => void, defaultDelay: number): 
         window.clearTimeout(timerRef.current);
       }
     },
-    []
+    [],
   );
 
   return useCallback(
@@ -34,6 +34,6 @@ export function useTimeoutCallback(callback: () => void, defaultDelay: number): 
         callbackRef.current();
       }, delay);
     },
-    [defaultDelay]
+    [defaultDelay],
   );
 }

@@ -2,7 +2,7 @@
  * 图标系统
  */
 
-import type { ReactElement } from "react";
+import type { ReactElement } from 'react';
 import {
   AlignLeft,
   ArrowDownAZ,
@@ -44,8 +44,8 @@ import {
   TriangleAlert,
   UnfoldVertical,
   WandSparkles,
-  X
-} from "lucide-react";
+  X,
+} from 'lucide-react';
 
 const glyphs = {
   alignLeft: AlignLeft,
@@ -91,7 +91,7 @@ const glyphs = {
   // 展开全部: 箭头向两端撑开
   unfoldVertical: UnfoldVertical,
   wand: WandSparkles,
-  warning: TriangleAlert
+  warning: TriangleAlert,
 } satisfies Record<string, LucideIcon>;
 
 export type IconName = keyof typeof glyphs;
@@ -103,7 +103,7 @@ interface IconProps {
   size?: string | number;
 }
 
-export function Icon({ name, className = "", size = "1em" }: IconProps): ReactElement {
+export function Icon({ name, className = '', size = '1em' }: IconProps): ReactElement {
   const Glyph = glyphs[name];
   return (
     <Glyph className={`icon ${className}`.trim()} size={size} strokeWidth={1.9} aria-hidden="true" focusable="false" />

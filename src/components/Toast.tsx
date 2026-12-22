@@ -2,8 +2,8 @@
  * 顶部通知
  */
 
-import type { ReactElement } from "react";
-import type { Notice } from "../core/workspace";
+import type { ReactElement } from 'react';
+import type { Notice } from '../core/workspace';
 
 interface ToastProps {
   message: Notice | null;

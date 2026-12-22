@@ -10,15 +10,15 @@ export const DOC_VALUE_LIMIT = 200_000;
 export const MAX_DOCUMENTS = 8;
 // 首开左面板示例文档数据
 export const SAMPLE_DOCUMENT_DATA = {
-  text: "Hello, world!",
-  language: "en-US",
+  text: 'Hello, world!',
+  language: 'en-US',
   timestamp: 1580572800000,
-  color: "#7c6cf0",
+  color: '#7c6cf0',
   boolean: true,
-  email: "hello@example.com"
+  email: 'hello@example.com',
 } as const;
 // New 按钮与磁盘保存弹框对未命名文档使用的默认名称
-export const DEFAULT_DOCUMENT_NAME = "New document";
+export const DEFAULT_DOCUMENT_NAME = 'New document';
 // 自动保存延迟
 export const AUTOSAVE_DELAY_MS = 1000;
 // #endregion
@@ -53,14 +53,14 @@ export const MESSAGE_ACTION_CLOSE_MS = 5000;
 
 // #region 文件导入
 // Open from disk 输入框接受的类型
-export const OPEN_FILE_ACCEPT = ".json,.jsonc,.txt,.har,application/json";
+export const OPEN_FILE_ACCEPT = '.json,.jsonc,.txt,.har,application/json';
 // Import CSV 隐藏 input 的 accept 取值
-export const CSV_ACCEPT = "text/csv";
+export const CSV_ACCEPT = 'text/csv';
 // 导出 MIME 类型
-export const JSON_MIME_TYPE = "application/json";
-export const CSV_MIME_TYPE = "text/csv";
+export const JSON_MIME_TYPE = 'application/json';
+export const CSV_MIME_TYPE = 'text/csv';
 // FileDrop 语义: .csv 后缀走 CSV Import 弹框, 其余文件按 JSON 文档载入
-export const CSV_FILE_EXTENSION = ".csv";
+export const CSV_FILE_EXTENSION = '.csv';
 // #endregion
 
 // #region 编辑器配置
@@ -84,54 +84,54 @@ export const CONFIG_PREVIEW_TABLE_CONTENT: ConfigPreviewTableContent = {
   json: [
     {
       id: 1,
-      name: "John Doe",
-      role: "Frontend Developer",
+      name: 'John Doe',
+      role: 'Frontend Developer',
       experience: 5,
       active: true,
       skills: {
-        frontend: ["React", "Vue", "Next.js"],
-        backend: ["Node.js", "Express"],
-        tools: ["VS Code", "Git", "Docker"]
+        frontend: ['React', 'Vue', 'Next.js'],
+        backend: ['Node.js', 'Express'],
+        tools: ['VS Code', 'Git', 'Docker'],
       },
       contact: {
-        email: "john.doe@example.com",
-        website: "https://johndoe.dev"
-      }
+        email: 'john.doe@example.com',
+        website: 'https://johndoe.dev',
+      },
     },
     {
       id: 2,
-      name: "Jane Smith",
-      role: "Backend Developer",
+      name: 'Jane Smith',
+      role: 'Backend Developer',
       experience: 8,
       active: true,
       skills: {
-        backend: ["Spring Boot", "Django", "Gin"],
-        database: ["MySQL", "PostgreSQL", "Redis"],
-        tools: ["IntelliJ IDEA", "Git", "Kubernetes"]
+        backend: ['Spring Boot', 'Django', 'Gin'],
+        database: ['MySQL', 'PostgreSQL', 'Redis'],
+        tools: ['IntelliJ IDEA', 'Git', 'Kubernetes'],
       },
       contact: {
-        email: "jane.smith@example.com",
-        website: "https://janesmith.dev"
-      }
+        email: 'jane.smith@example.com',
+        website: 'https://janesmith.dev',
+      },
     },
     {
       id: 3,
-      name: "Alex Johnson",
-      role: "Full Stack Developer",
+      name: 'Alex Johnson',
+      role: 'Full Stack Developer',
       experience: 6,
       active: false,
       skills: {
-        frontend: ["React", "Angular"],
-        backend: ["Spring Boot", "Node.js"],
-        database: ["MongoDB", "PostgreSQL"],
-        tools: ["VS Code", "Docker", "GitHub Actions"]
+        frontend: ['React', 'Angular'],
+        backend: ['Spring Boot', 'Node.js'],
+        database: ['MongoDB', 'PostgreSQL'],
+        tools: ['VS Code', 'Docker', 'GitHub Actions'],
       },
       contact: {
-        email: "alex.johnson@example.com",
-        website: null
-      }
-    }
-  ]
+        email: 'alex.johnson@example.com',
+        website: null,
+      },
+    },
+  ],
 };
 // #endregion
 
@@ -139,14 +139,14 @@ export const CONFIG_PREVIEW_TABLE_CONTENT: ConfigPreviewTableContent = {
 // 导出预览仅取前 100 条记录并追加省略号, 复制/保存时输出全量
 export const CSV_EXPORT_PREVIEW_RECORD_LIMIT = 100;
 // CSV Export 预览省略号后缀
-export const CSV_EXPORT_PREVIEW_SUFFIX = "...";
+export const CSV_EXPORT_PREVIEW_SUFFIX = '...';
 // 导入预览的源文本截断长度
 export const CSV_IMPORT_PREVIEW_CHAR_LIMIT = 1_000_000;
 // 导入预览截断省略号
-export const CSV_IMPORT_PREVIEW_SUFFIX = "\n...";
+export const CSV_IMPORT_PREVIEW_SUFFIX = '\n...';
 // #endregion
 
 // #region host.storage 附加键
-export const CSV_EXPORT_OPTIONS_KEY = "csvExportOptions";
-export const CSV_IMPORT_OPTIONS_KEY = "csvImportOptions";
+export const CSV_EXPORT_OPTIONS_KEY = 'csvExportOptions';
+export const CSV_IMPORT_OPTIONS_KEY = 'csvImportOptions';
 // #endregion

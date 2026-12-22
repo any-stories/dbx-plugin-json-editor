@@ -11,7 +11,7 @@
  * File Transfer and OS Drops / System Clipboard).
  */
 
-export type Appearance = "light" | "dark";
+export type Appearance = 'light' | 'dark';
 
 interface DbxStorage {
   get(key: string): Promise<unknown>;
@@ -30,7 +30,7 @@ interface DbxFileTransfer {
   write?: (
     handleId: string,
     offset: number,
-    data: Uint8Array | string
+    data: Uint8Array | string,
   ) => Promise<{ written: number; nextOffset: number }>;
   finish?: (handleId: string) => Promise<void>;
   cancel?: (handleId: string) => Promise<void>;
@@ -54,19 +54,19 @@ interface DbxPluginApi {
 }
 
 /** 保存结果: host=宿主原生保存成功 / browser=浏览器下载触发 / canceled=用户取消 / unavailable=通道不可用 */
-export type SaveOutcome = "host" | "browser" | "canceled" | "unavailable";
+export type SaveOutcome = 'host' | 'browser' | 'canceled' | 'unavailable';
 
 type ContextListener = () => void;
 
-const STORAGE_KEY = "workspace";
+const STORAGE_KEY = 'workspace';
 
 // 无宿主时的内存存储, 生命周期与页面一致
 const memoryStore = new Map<string, unknown>();
 
 let host: DbxPluginApi | null = null;
-let hostLocale = "en";
-let hostAppearance: Appearance = "light";
-let storageChannel: "host.storage" | "memory" = "memory";
+let hostLocale = 'en';
+let hostAppearance: Appearance = 'light';
+let storageChannel: 'host.storage' | 'memory' = 'memory';
 /** 宿主 fileTransfer.beginSave 可用性: capabilities.fileTransfer.beginSave === true 且方法齐全 */
 let canHostSave = false;
 /** 宿主剪贴板写入可用性: 桥接的 copy() 或 clipboard.writeText() 任一存在即可 */
@@ -77,12 +77,12 @@ const contextListeners = new Set<ContextListener>();
     旧宿主可能缺字段, 统一走可选链读取 */
 function fileTransferCapability(host: DbxPluginApi | null, key: string): boolean {
   const ft = host?.capabilities?.fileTransfer;
-  return typeof ft === "object" && ft !== null && (ft as Record<string, unknown>)[key] === true;
+  return typeof ft === 'object' && ft !== null && (ft as Record<string, unknown>)[key] === true;
 }
 
 /** Uint8Array -> base64 字符串: 分块转, 不一次性展开大数组到字符串参数栈 */
 function bytesToBase64(bytes: Uint8Array): string {
-  let binary = "";
+  let binary = '';
   const step = 0x8000;
   for (let i = 0; i < bytes.length; i += step) {
     binary += String.fromCharCode(...bytes.subarray(i, i + step));
@@ -110,7 +110,7 @@ function memoryDelete(key: string): Promise<void> {
 }
 
 function normalizeAppearance(value: unknown): Appearance {
-  return value === "dark" ? "dark" : "light";
+  return value === 'dark' ? 'dark' : 'light';
 }
 
 function dispatchContextChange(): void {
@@ -129,16 +129,16 @@ export const dbx = {
         // 宿主就绪信号失败不阻断插件启动, 各自的后续调用在调用点做可用性守卫
       }
     }
-    hostLocale = typeof host?.locale === "string" && host.locale ? host.locale : navigator.language || "en";
+    hostLocale = typeof host?.locale === 'string' && host.locale ? host.locale : navigator.language || 'en';
     hostAppearance = normalizeAppearance(host?.theme?.appearance);
-    storageChannel = host?.capabilities?.storage === true && host.storage ? "host.storage" : "memory";
+    storageChannel = host?.capabilities?.storage === true && host.storage ? 'host.storage' : 'memory';
     // 门控遵循官方文档: 用 capabilities 的附加能力位, 不靠探测调用
     canHostSave =
-      fileTransferCapability(host, "beginSave") &&
-      typeof host?.fileTransfer?.beginSave === "function" &&
-      typeof host?.fileTransfer?.write === "function" &&
-      typeof host?.fileTransfer?.finish === "function";
-    canHostClipboard = typeof host?.copy === "function" || typeof host?.clipboard?.writeText === "function";
+      fileTransferCapability(host, 'beginSave') &&
+      typeof host?.fileTransfer?.beginSave === 'function' &&
+      typeof host?.fileTransfer?.write === 'function' &&
+      typeof host?.fileTransfer?.finish === 'function';
+    canHostClipboard = typeof host?.copy === 'function' || typeof host?.clipboard?.writeText === 'function';
     host?.onContext?.(dispatchContextChange);
   },
 
@@ -150,13 +150,13 @@ export const dbx = {
     return hostAppearance;
   },
 
-  storageChannel(): "host.storage" | "memory" {
+  storageChannel(): 'host.storage' | 'memory' {
     return storageChannel;
   },
 
   // 窗口标题: 仅在宿主提供 setTitle 时调用, 对应 host.workbench 权限
   async setTitle(title: string): Promise<void> {
-    if (typeof host?.setTitle !== "function") {
+    if (typeof host?.setTitle !== 'function') {
       return;
     }
     try {
@@ -168,7 +168,7 @@ export const dbx = {
 
   getStorageValue(key: string): Promise<unknown> {
     const hostStorage = host?.storage;
-    if (storageChannel === "host.storage" && hostStorage) {
+    if (storageChannel === 'host.storage' && hostStorage) {
       return hostStorage.get(key);
     }
     return memoryGet(key);
@@ -176,7 +176,7 @@ export const dbx = {
 
   async setStorageValue(key: string, value: unknown): Promise<void> {
     const hostStorage = host?.storage;
-    if (storageChannel === "host.storage" && hostStorage) {
+    if (storageChannel === 'host.storage' && hostStorage) {
       await hostStorage.set(key, value);
       return;
     }
@@ -185,7 +185,7 @@ export const dbx = {
 
   async deleteStorageValue(key: string): Promise<void> {
     const hostStorage = host?.storage;
-    if (storageChannel === "host.storage" && hostStorage) {
+    if (storageChannel === 'host.storage' && hostStorage) {
       await hostStorage.delete(key);
       return;
     }
@@ -203,16 +203,16 @@ export const dbx = {
    * 通道不可用或写入抛错返回 "unavailable", 由调用方降级到剪贴板.
    */
   async saveFileViaHost(fileName: string, content: string, mimeType: string): Promise<SaveOutcome> {
-    if (!canHostSave || !host?.fileTransfer) return "unavailable";
+    if (!canHostSave || !host?.fileTransfer) return 'unavailable';
     const ft = host.fileTransfer;
-    if (typeof ft.beginSave !== "function" || typeof ft.write !== "function" || typeof ft.finish !== "function") {
-      return "unavailable";
+    if (typeof ft.beginSave !== 'function' || typeof ft.write !== 'function' || typeof ft.finish !== 'function') {
+      return 'unavailable';
     }
     let openedHandle: string | null = null;
     try {
       const bytes = new TextEncoder().encode(content);
       const target = await ft.beginSave({ name: fileName, contentType: mimeType, size: bytes.byteLength });
-      if (target === null || !target?.handleId) return "canceled";
+      if (target === null || !target?.handleId) return 'canceled';
       openedHandle = target.handleId;
       const chunkSize = target.chunkBytes && target.chunkBytes > 0 ? target.chunkBytes : 256 * 1024;
       let offset = 0;
@@ -224,7 +224,7 @@ export const dbx = {
         const result = await ft.write(target.handleId, offset, base64);
         // 用宿主返回的 nextOffset 推进, 避免宿主对分块大小另有约束时空转
         const next =
-          typeof result?.nextOffset === "number" && result.nextOffset > offset
+          typeof result?.nextOffset === 'number' && result.nextOffset > offset
             ? result.nextOffset
             : offset + chunk.byteLength;
         if (next <= offset) break;
@@ -232,17 +232,17 @@ export const dbx = {
       }
       await ft.finish(target.handleId);
       openedHandle = null;
-      return "host";
+      return 'host';
     } catch {
       // 打开后写入失败: 丢弃句柄, 避免宿主侧残留半成品文件
-      if (openedHandle !== null && typeof ft.cancel === "function") {
+      if (openedHandle !== null && typeof ft.cancel === 'function') {
         try {
           await ft.cancel(openedHandle);
         } catch {
           // 清理失败不影响降级
         }
       }
-      return "unavailable";
+      return 'unavailable';
     }
   },
 
@@ -255,11 +255,11 @@ export const dbx = {
     const currentHost = host;
     if (currentHost !== null && canHostClipboard) {
       try {
-        if (typeof currentHost.copy === "function") {
+        if (typeof currentHost.copy === 'function') {
           await currentHost.copy(text);
           return true;
         }
-        if (typeof currentHost.clipboard?.writeText === "function") {
+        if (typeof currentHost.clipboard?.writeText === 'function') {
           await currentHost.clipboard.writeText(text);
           return true;
         }
@@ -285,5 +285,5 @@ export const dbx = {
   onContextChange(listener: ContextListener): () => void {
     contextListeners.add(listener);
     return () => contextListeners.delete(listener);
-  }
+  },
 };

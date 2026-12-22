@@ -7,8 +7,8 @@
  * 仅导出纯函数, 宿主能力统一经 DBXAdapter 访问.
  */
 
-import { dbx } from "../host/DBXAdapter";
-import type { SaveOutcome } from "../host/DBXAdapter";
+import { dbx } from '../host/DBXAdapter';
+import type { SaveOutcome } from '../host/DBXAdapter';
 
 /**
  * 保存文本文件.
@@ -20,14 +20,14 @@ export async function downloadTextFile(fileName: string, content: string, mimeTy
   if (dbx.inHost()) {
     return dbx.saveFileViaHost(fileName, content, mimeType);
   }
-  return browserDownload(fileName, content, mimeType) ? "browser" : "unavailable";
+  return browserDownload(fileName, content, mimeType) ? 'browser' : 'unavailable';
 }
 
 function browserDownload(fileName: string, content: string, mimeType: string): boolean {
   try {
     const blob = new Blob([content], { type: mimeType });
     const url = URL.createObjectURL(blob);
-    const anchor = document.createElement("a");
+    const anchor = document.createElement('a');
     anchor.href = url;
     anchor.download = fileName;
     anchor.click();

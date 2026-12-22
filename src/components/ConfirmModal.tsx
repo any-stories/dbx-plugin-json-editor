@@ -4,10 +4,10 @@
  * New 关闭占用当前文档前提示内容将被丢弃
  */
 
-import type { ReactElement } from "react";
-import { GlassButton } from "@zakisheriff/liquid-glass";
-import { Modal } from "./Modal";
-import { useT } from "../i18n/useT";
+import type { ReactElement } from 'react';
+import { GlassButton } from '@zakisheriff/liquid-glass';
+import { Modal } from './Modal';
+import { useT } from '../i18n/useT';
 
 interface ConfirmModalProps {
   title: string;
@@ -27,7 +27,7 @@ export function ConfirmModal({ title, message, confirmLabel, onConfirm, onClose 
           <div className="modal-contents">{message}</div>
           <div className="modal-action-menu">
             <GlassButton size="sm" variant="glass" onClick={beginClose}>
-              {t("confirm.cancel")}
+              {t('confirm.cancel')}
             </GlassButton>
             <GlassButton
               size="sm"

@@ -10,18 +10,18 @@
  * 向上找到宿主, 读出 owner 再预约, 因此两个面板的锚点互不串扰.
  */
 
-import type { ContextMenuItem, MenuButton } from "vanilla-jsoneditor";
-import type { MenuAnchor, MenuEntry, MenuIconData } from "../model/menu";
-import { armAnchor, openMenu, takeAnchor } from "../store/menuStore";
+import type { ContextMenuItem, MenuButton } from 'vanilla-jsoneditor';
+import type { MenuAnchor, MenuEntry, MenuIconData } from '../model/menu';
+import { armAnchor, openMenu, takeAnchor } from '../store/menuStore';
 
 /** JSE 宿主容器上的 owner 属性名; JsonEditor 渲染宿主时写入 */
-export const JSE_OWNER_ATTRIBUTE = "data-jse-owner";
+export const JSE_OWNER_ATTRIBUTE = 'data-jse-owner';
 
-const JSE_HOST_SELECTOR = ".jse-host";
-const POINTER_SELECTOR = ".jse-context-menu-pointer";
+const JSE_HOST_SELECTOR = '.jse-host';
+const POINTER_SELECTOR = '.jse-context-menu-pointer';
 const NATIVE_MENU_SELECTOR = '.jse-contextmenu[role="menu"]';
 const ROW_SELECTOR =
-  ".jse-json-node > .jse-contents-outer, .jse-json-node > .jse-header-outer, .jse-json-node > .jse-footer-outer";
+  '.jse-json-node > .jse-contents-outer, .jse-json-node > .jse-header-outer, .jse-json-node > .jse-footer-outer';
 
 /** 从事件目标向上找 JSE 宿主, 读它的 owner */
 function ownerFromTarget(target: EventTarget | null): string | null {
@@ -35,12 +35,12 @@ function ownerFromTarget(target: EventTarget | null): string | null {
 // #region 数据结构转换
 
 /** JSE 的 FontAwesome 图标元组 -> 中立图标数据; 字符串图标与 undefined 不产图标 */
-function toMenuIcon(icon: MenuButton["icon"]): MenuIconData | undefined {
-  if (icon === undefined || typeof icon.icon === "string") {
+function toMenuIcon(icon: MenuButton['icon']): MenuIconData | undefined {
+  if (icon === undefined || typeof icon.icon === 'string') {
     return undefined;
   }
   const [width, height, , , data] = icon.icon;
-  const path = Array.isArray(data) ? data.join(" ") : data;
+  const path = Array.isArray(data) ? data.join(' ') : data;
   return { viewBox: `0 0 ${width} ${height}`, path };
 }
 
@@ -56,7 +56,7 @@ interface LooseEntry {
   title?: string;
   disabled?: boolean;
   onClick?: (event: MouseEvent) => void;
-  icon?: MenuButton["icon"];
+  icon?: MenuButton['icon'];
 }
 
 /**
@@ -71,39 +71,39 @@ export function toMenuEntries(items: ContextMenuItem[]): MenuEntry[] {
 
   const pushButton = (button: MenuButton): void => {
     out.push({
-      kind: "item",
+      kind: 'item',
       key: `item-${out.length}`,
-      label: button.text ?? button.title ?? "",
+      label: button.text ?? button.title ?? '',
       icon: toMenuIcon(button.icon),
       disabled: button.disabled,
       // Remove 是唯一不可撤销的动作, 由 Renderer 标红
-      destructive: button.text === "Remove",
-      onSelect: () => button.onClick(new MouseEvent("click"))
+      destructive: button.text === 'Remove',
+      onSelect: () => button.onClick(new MouseEvent('click')),
     });
   };
 
   const pushEntry = (entry: LooseEntry): void => {
-    if (entry.type === "separator") {
-      out.push({ kind: "separator", key: `sep-${out.length}` });
+    if (entry.type === 'separator') {
+      out.push({ kind: 'separator', key: `sep-${out.length}` });
       return;
     }
-    if (entry.type === "row" || entry.type === "column") {
+    if (entry.type === 'row' || entry.type === 'column') {
       entry.items?.forEach(pushEntry);
       return;
     }
-    if (entry.type === "label") {
-      out.push({ kind: "header", key: `header-${out.length}`, label: entry.text ?? "" });
+    if (entry.type === 'label') {
+      out.push({ kind: 'header', key: `header-${out.length}`, label: entry.text ?? '' });
       return;
     }
-    if (entry.type === "dropdown-button") {
+    if (entry.type === 'dropdown-button') {
       if (entry.main !== undefined) {
         pushButton(entry.main);
       }
       for (const child of entry.items ?? []) {
         if (
-          child.type === "button" &&
+          child.type === 'button' &&
           child.text !== undefined &&
-          !child.text.startsWith(entry.main?.text ?? "\u0000")
+          !child.text.startsWith(entry.main?.text ?? '\u0000')
         ) {
           pushButton(child as MenuButton);
         }
@@ -131,18 +131,18 @@ function rowOf(node: EventTarget | null): HTMLElement | null {
 
 /** 当前选中行: 先找选中行上的三点, 再退回 jse 打在节点上的 jse-selected */
 function findSelectedRow(root: HTMLElement): HTMLElement | null {
-  const pointer = root.querySelector<HTMLElement>(".jse-context-menu-pointer.jse-selected:not(.jse-insert)");
+  const pointer = root.querySelector<HTMLElement>('.jse-context-menu-pointer.jse-selected:not(.jse-insert)');
   const row = pointer === null ? null : rowOf(pointer);
   if (row !== null) {
     return row;
   }
-  const node = root.querySelector<HTMLElement>(".jse-json-node.jse-selected");
-  return node === null ? null : (node.querySelector<HTMLElement>(":scope > .jse-contents-outer") ?? node);
+  const node = root.querySelector<HTMLElement>('.jse-json-node.jse-selected');
+  return node === null ? null : (node.querySelector<HTMLElement>(':scope > .jse-contents-outer') ?? node);
 }
 
 /** 当前选中的插入位 (点插入线后 jse 给 .jse-insert-area 打上 jse-selected) */
 function findSelectedInsertPointer(root: HTMLElement): HTMLElement | null {
-  return root.querySelector<HTMLElement>(".jse-insert-area.jse-selected .jse-context-menu-pointer");
+  return root.querySelector<HTMLElement>('.jse-insert-area.jse-selected .jse-context-menu-pointer');
 }
 
 /**
@@ -162,7 +162,7 @@ function findInsertMenuAnchor(root: HTMLElement | null): MenuAnchor | null {
 
 /** table 模式的选中项: 表格里没有 .jse-json-node, 选中态是 .jse-value-outer 内的三点按钮 */
 function findSelectedTablePointer(root: HTMLElement): HTMLElement | null {
-  return root.querySelector<HTMLElement>(".jse-table-mode .jse-context-menu-pointer.jse-selected:not(.jse-insert)");
+  return root.querySelector<HTMLElement>('.jse-table-mode .jse-context-menu-pointer.jse-selected:not(.jse-insert)');
 }
 
 function rectOf(element: Element): MenuAnchor {
@@ -172,15 +172,15 @@ function rectOf(element: Element): MenuAnchor {
 
 /** 在行上派发一次 contextmenu: jse 据此按该行的选中内容生成菜单项 */
 function dispatchRowContextMenu(row: Element, anchor: MenuAnchor): void {
-  const contents = row.querySelector<HTMLElement>(".jse-contents") ?? row;
+  const contents = row.querySelector<HTMLElement>('.jse-contents') ?? row;
   contents.dispatchEvent(
-    new MouseEvent("contextmenu", {
+    new MouseEvent('contextmenu', {
       bubbles: true,
       cancelable: true,
       button: 2,
       clientX: anchor.left + anchor.width / 2,
-      clientY: anchor.top + anchor.height / 2
-    })
+      clientY: anchor.top + anchor.height / 2,
+    }),
   );
 }
 // #endregion
@@ -232,7 +232,7 @@ export function openSelectionContextMenu(owner: string, root: HTMLElement | null
 export function handleRenderContextMenu(
   owner: string,
   container: HTMLElement | null,
-  items: ContextMenuItem[]
+  items: ContextMenuItem[],
 ): false | undefined {
   const armed = takeAnchor(owner);
   if (armed === null) {
@@ -243,14 +243,14 @@ export function handleRenderContextMenu(
     openMenu({
       owner,
       anchor,
-      entries: toMenuEntries(items)
+      entries: toMenuEntries(items),
     });
     return false;
   }
   openMenu({
     owner,
     anchor: armed.anchor,
-    entries: toMenuEntries(items)
+    entries: toMenuEntries(items),
   });
   return false;
 }
@@ -298,7 +298,7 @@ export function installContextMenuGuard(): () => void {
     // 只收起菜单, 本次按下不再传给底下的行 / 按钮 (关闭用菜单自己的 Escape 处理, 不冒泡到应用层)
     event.preventDefault();
     event.stopImmediatePropagation();
-    menu.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: false }));
+    menu.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: false }));
   };
 
   const onContextMenu = (event: MouseEvent): void => {
@@ -318,7 +318,7 @@ export function installContextMenuGuard(): () => void {
   };
 
   const onKeyDown = (event: KeyboardEvent): void => {
-    if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== "q" || event.altKey) {
+    if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'q' || event.altKey) {
       return;
     }
     const target = event.target;
@@ -355,22 +355,22 @@ export function installContextMenuGuard(): () => void {
     // Ctrl+Q 会对 root 弹菜单. 此时没有选中行可预约, 以 root 的 header 位置作为回退锚点, 让这类菜单同样走玻璃浮层.
     // 锚点用零尺寸的点 (而非 header 矩形): 库 GlassMenu 从触发器向上展开, 给带高度的矩形会让菜单顶出视口;
     // 零尺寸点落在 header 左上角, 菜单向右下展开, 与 jse 原生菜单弹出位置一致. 非 tree 模式无 root, 不触发.
-    const rootHeader = host.querySelector<HTMLElement>(".jse-json-node.jse-root > .jse-header-outer");
+    const rootHeader = host.querySelector<HTMLElement>('.jse-json-node.jse-root > .jse-header-outer');
     if (rootHeader !== null) {
       const box = rootHeader.getBoundingClientRect();
       armAnchor(owner, { left: box.left, top: box.bottom, width: 0, height: 0 });
     }
   };
 
-  document.addEventListener("click", onClick, true);
-  document.addEventListener("pointerdown", onPointerDown, true);
-  document.addEventListener("contextmenu", onContextMenu, true);
-  document.addEventListener("keydown", onKeyDown, true);
+  document.addEventListener('click', onClick, true);
+  document.addEventListener('pointerdown', onPointerDown, true);
+  document.addEventListener('contextmenu', onContextMenu, true);
+  document.addEventListener('keydown', onKeyDown, true);
   return () => {
-    document.removeEventListener("click", onClick, true);
-    document.removeEventListener("pointerdown", onPointerDown, true);
-    document.removeEventListener("contextmenu", onContextMenu, true);
-    document.removeEventListener("keydown", onKeyDown, true);
+    document.removeEventListener('click', onClick, true);
+    document.removeEventListener('pointerdown', onPointerDown, true);
+    document.removeEventListener('contextmenu', onContextMenu, true);
+    document.removeEventListener('keydown', onKeyDown, true);
   };
 }
 // #endregion

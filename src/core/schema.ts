@@ -2,9 +2,9 @@
  * 文档 JSON Schema 配置模型
  */
 
-import type { JSONSchema } from "vanilla-jsoneditor";
-import { validateSchemaStructure } from "./schemaValidator";
-import type { PaneKey } from "./workspace";
+import type { JSONSchema } from 'vanilla-jsoneditor';
+import { validateSchemaStructure } from './schemaValidator';
+import type { PaneKey } from './workspace';
 
 /** 试校验一个 Schema 的结构, 返回 null 表示可用, 否则返回人类可读的错误信息.
  *
@@ -21,23 +21,23 @@ export function compileSchemaError(schema: JSONSchema): string | null {
 }
 
 export type SchemaConfig =
-  { type: "none" } | { type: "panel"; panelId: PaneKey } | { type: "content"; content: string };
+  { type: 'none' } | { type: 'panel'; panelId: PaneKey } | { type: 'content'; content: string };
 
-export const NONE_SCHEMA: SchemaConfig = { type: "none" };
+export const NONE_SCHEMA: SchemaConfig = { type: 'none' };
 
 export function isSchemaConfig(value: unknown): value is SchemaConfig {
-  if (value === null || typeof value !== "object") {
+  if (value === null || typeof value !== 'object') {
     return false;
   }
   const config = value as Partial<SchemaConfig>;
-  if (config.type === "none") {
+  if (config.type === 'none') {
     return true;
   }
-  if (config.type === "panel") {
-    return config.panelId === "left" || config.panelId === "right";
+  if (config.type === 'panel') {
+    return config.panelId === 'left' || config.panelId === 'right';
   }
-  if (config.type === "content") {
-    return typeof config.content === "string";
+  if (config.type === 'content') {
+    return typeof config.content === 'string';
   }
   return false;
 }
@@ -52,20 +52,20 @@ export interface ResolvedSchema {
 // Document properties 弹框中的 Schema 描述文案, 解析失败时进入 Error 态
 export function describeSchema(
   config: SchemaConfig,
-  error: string | null = null
+  error: string | null = null,
 ): { description: string; title: string; isError: boolean } {
   if (error !== null) {
-    return { description: "Error", title: `Failed to load JSON Schema: ${error}`, isError: true };
+    return { description: 'Error', title: `Failed to load JSON Schema: ${error}`, isError: true };
   }
   switch (config.type) {
-    case "none":
-      return { description: "None", title: "No JSON Schema selected", isError: false };
-    case "panel": {
-      const panel = config.panelId === "left" ? "Left panel" : "Right panel";
-      return { description: `${panel} contents`, title: "Panel contents used as JSON Schema", isError: false };
+    case 'none':
+      return { description: 'None', title: 'No JSON Schema selected', isError: false };
+    case 'panel': {
+      const panel = config.panelId === 'left' ? 'Left panel' : 'Right panel';
+      return { description: `${panel} contents`, title: 'Panel contents used as JSON Schema', isError: false };
     }
-    case "content":
-      return { description: "Embedded schema", title: "Embedded JSON Schema", isError: false };
+    case 'content':
+      return { description: 'Embedded schema', title: 'Embedded JSON Schema', isError: false };
   }
 }
 
@@ -73,18 +73,18 @@ export function describeSchema(
 // panel 类型恒取另一侧面板内容 (弹框只允许选择对面, 禁止面板自身作为 Schema);
 // 未配置返回空结果, 解析失败返回 error 供 UI 提示
 export function resolveSchema(config: SchemaConfig | undefined, otherPanelContent: string): ResolvedSchema {
-  if (config === undefined || config.type === "none") {
+  if (config === undefined || config.type === 'none') {
     return { schema: null, error: null };
   }
-  const text = config.type === "content" ? config.content : otherPanelContent;
+  const text = config.type === 'content' ? config.content : otherPanelContent;
   let parsed: unknown;
   try {
     parsed = JSON.parse(text);
   } catch (error) {
     return { schema: null, error: error instanceof Error ? error.message : String(error) };
   }
-  if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
-    return { schema: null, error: "JSON Schema must be an object" };
+  if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    return { schema: null, error: 'JSON Schema must be an object' };
   }
   // 非法的 Schema 在这里的结构校验就被拦下, 不交给编辑器 (旧 Ajv 路径会因 CSP
   // unsafe-eval 抛错). 降级为 error 态: schema=null 让编辑器不校验,

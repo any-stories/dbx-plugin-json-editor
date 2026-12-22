@@ -14,18 +14,18 @@
  */
 
 /** jse 浮层提示 (tooltip / 柱状提示) 的统一类名 */
-const TOOLTIP_SELECTOR = ".jse-tooltip";
+const TOOLTIP_SELECTOR = '.jse-tooltip';
 /** 提示与面板边界保留的呼吸间距 */
 const CLAMP_PAD = 10;
 
 /** 把单个提示钳制回它所属面板的内容区; 面板不存在时不动 (安全降级) */
 function clampTooltip(tip: HTMLElement): void {
-  const bounds = tip.closest<HTMLElement>(".panel-contents") ?? tip.closest<HTMLElement>(".panel");
+  const bounds = tip.closest<HTMLElement>('.panel-contents') ?? tip.closest<HTMLElement>('.panel');
   if (bounds === null) {
     return;
   }
   // 先清掉上次位移再量, 否则重复钳制会在旧 transform 上叠加
-  tip.style.transform = "";
+  tip.style.transform = '';
   const tipRect = tip.getBoundingClientRect();
   const boxRect = bounds.getBoundingClientRect();
 
