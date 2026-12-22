@@ -29,8 +29,14 @@ import type { JSONPath } from "../core/diff";
 import type { ViewMode } from "../core/document";
 import type { EditorConfig } from "../core/editorConfig";
 import { createJsonSchemaValidator } from "../core/schemaValidator";
-import { openContextMenu, openSelectionContextMenu, takeMenuAnchor, type MenuAnchor } from "../core/jseContextMenu";
-import { EditorContextMenu } from "./EditorContextMenu";
+import {
+  handleRenderContextMenu,
+  openSelectionContextMenu,
+  JSE_OWNER_ATTRIBUTE
+} from "../jse/adapters/contextMenuAdapter";
+import { disposeOwner } from "../jse/store/menuStore";
+import type { MenuAnchor } from "../jse/model/menu";
+import { MenuSurfaceHost } from "../jse/renderers/menuHosts";
 
 type EditorInstance = ReturnType<typeof createJSONEditor>;
 // 编辑器运行时接受 (string | number)[] 路径, 类型层为 string[] (immutable-json-patch), 调用点显式收窄
@@ -107,6 +113,8 @@ interface JsonEditorProps {
   statusBar?: boolean;
   /** diff 高亮回调: 按路径返回 diff-* 类名 */
   onClassName?: (path: JSONPath, value: unknown) => string | undefined;
+  /** 菜单状态归属: 面板编辑器由 App 传稳定 pane 键, 弹框预览省略则用 useId 作为回退标识 */
+  owner?: string;
   /** Transform 弹框的查询语言集合 (多于一种时头部渲染语言切换按钮) */
   queryLanguages?: QueryLanguage[];
   /** Transform 弹框当前查询语言 */
@@ -129,6 +137,7 @@ export const JsonEditor = forwardRef<JsonEditorHandle, JsonEditorProps>(function
     navigationBar = true,
     statusBar = true,
     onClassName,
+    owner: ownerProp,
     queryLanguages,
     queryLanguageId,
     onChange,
@@ -139,7 +148,11 @@ export const JsonEditor = forwardRef<JsonEditorHandle, JsonEditorProps>(function
   const containerRef = useRef<HTMLDivElement>(null);
   const editorRef = useRef<EditorInstance | null>(null);
   // 上下文菜单宿主按实例区分: 两面板各挂一份, 只有打开菜单的那个渲染浮层
-  const owner = useId();
+  const generatedOwner = useId();
+  const owner = ownerProp ?? generatedOwner;
+  // 命令式句柄读取最新 owner, 避免把 owner 加进 useImperativeHandle 依赖而重建句柄
+  const ownerRef = useRef(owner);
+  ownerRef.current = owner;
   // 记录最近一次由编辑器回传的文本, 用于区分外部写入
   const emittedRef = useRef<string>(content);
   const changeRef = useRef<((content: string) => void) | undefined>(onChange);
@@ -167,7 +180,8 @@ export const JsonEditor = forwardRef<JsonEditorHandle, JsonEditorProps>(function
         return true;
       },
       // 工具栏 "上下文菜单": 菜单项由 jse 按当前选中内容生成, 浮层由玻璃菜单接管
-      openContextMenu: (anchor: MenuAnchor | null) => openSelectionContextMenu(containerRef.current, anchor),
+      openContextMenu: (anchor: MenuAnchor | null) =>
+        openSelectionContextMenu(ownerRef.current, containerRef.current, anchor),
       scrollTo: (path: JSONPath) => editorRef.current?.scrollTo(path as EditorPath) ?? Promise.resolve(),
       findElement: (path: JSONPath) => editorRef.current?.findElement(path as EditorPath)
     }),
@@ -179,7 +193,6 @@ export const JsonEditor = forwardRef<JsonEditorHandle, JsonEditorProps>(function
     if (!target) {
       return undefined;
     }
-    let disposed = false;
     emittedRef.current = content;
     const editor = createJSONEditor({
       target,
@@ -200,16 +213,8 @@ export const JsonEditor = forwardRef<JsonEditorHandle, JsonEditorProps>(function
         queryLanguages,
         queryLanguageId,
         onClassName: (path, value) => classNameRef.current?.(path, value),
-        // 上下文菜单: 预约过锚点的菜单交给玻璃菜单 (返回 false 让 jse 不画自己的浮层).
-        // mount=true 由编辑器宿主挂浮层; mount=false 只存菜单项, 工具栏那颗常驻 GlassMenu 自己展开
-        onRenderContextMenu: (items) => {
-          const armed = takeMenuAnchor();
-          if (armed === null) {
-            return undefined;
-          }
-          openContextMenu({ owner, items, anchor: armed.anchor, mount: armed.mount });
-          return false;
-        },
+        // 上下文菜单: Adapter 消费预约锚点并把 JSE 菜单项转成中立请求; 未命中则返回 undefined 交还原生
+        onRenderContextMenu: (items) => handleRenderContextMenu(owner, containerRef.current, items),
         onRenderValue: createSchemaValueRenderer(schema),
         onChange: (updated: Content) => {
           const text = toText(updated, parserRef.current, indentationRef.current);
@@ -221,15 +226,11 @@ export const JsonEditor = forwardRef<JsonEditorHandle, JsonEditorProps>(function
         }
       } satisfies JSONEditorPropsOptional
     });
-    if (disposed) {
-      void editor.destroy();
-      return undefined;
-    }
     editorRef.current = editor;
     return () => {
-      disposed = true;
       void editor.destroy();
       editorRef.current = null;
+      disposeOwner(owner);
     };
     // 编辑器实例只挂载一次, 模式与主题变更走 updateProps
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -307,8 +308,13 @@ export const JsonEditor = forwardRef<JsonEditorHandle, JsonEditorProps>(function
 
   return (
     <>
-      <div ref={containerRef} className={`jse-host ${dark ? "jse-theme-dark" : ""}`} style={fontSizeStyle} />
-      <EditorContextMenu owner={owner} />
+      <div
+        ref={containerRef}
+        className={`jse-host ${dark ? "jse-theme-dark" : ""}`}
+        style={fontSizeStyle}
+        {...{ [JSE_OWNER_ATTRIBUTE]: owner }}
+      />
+      <MenuSurfaceHost owner={owner} />
     </>
   );
 });
