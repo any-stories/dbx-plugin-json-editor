@@ -1,17 +1,18 @@
 /**
- * Nice Day Card 弹窗组件
+ * 默认节日特效
  */
 
 import { useEffect, useRef, useState, type ReactElement } from 'react';
 import { createPortal } from 'react-dom';
 import { GlassButton, GlassCard, SPRINGS, createSpring, usePress } from '@zakisheriff/liquid-glass';
-import { Icon } from './Icon';
-import { HeartParticles } from './HeartParticles';
-import { useT } from '../i18n/useT';
-import { useModalFade } from '../hooks/useModalFade';
-import { useDialogFocus } from '../hooks/useDialogFocus';
-import { rejectBackdropClick } from '../core/dialogFeedback';
-import { BODY_LINES, HEART_ICON, NICE_DAY_LABEL, QUESTION_TEXT } from '../config/niceDay';
+import { Icon } from '../../../components/Icon';
+import { HeartParticles } from '../../../components/HeartParticles';
+import { useT } from '../../../i18n/useT';
+import { useModalFade } from '../../../hooks/useModalFade';
+import { useDialogFocus } from '../../../hooks/useDialogFocus';
+import { rejectBackdropClick } from '../../../core/dialogFeedback';
+import { BODY_LINES, HEART_ICON, NICE_DAY_LABEL, QUESTION_TEXT } from '../../../config/niceDay';
+import { currentDate } from '../../surpriseStore';
 
 const DATE_FORMATTER = new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
 const TYPE_INTERVAL_MS = 34;
@@ -37,13 +38,9 @@ const TYPE_FRAMES: Array<{ text: string; delay: number }> = (() => {
   return frames;
 })();
 
-interface NiceDayCardProps {
-  onClose: () => void;
-}
-
-export function NiceDayCard({ onClose }: NiceDayCardProps): ReactElement {
+export function Default({ onClose }: { onClose: () => void }): ReactElement {
   const t = useT();
-  const title = `${NICE_DAY_LABEL} ${DATE_FORMATTER.format(new Date())}`;
+  const title = `${NICE_DAY_LABEL} ${DATE_FORMATTER.format(currentDate())}`;
   // 标题栏显示完整日期, 正文按预生成时间线播放 打字 → 退格 → 打字
   const [frame, setFrame] = useState(0);
   const layerRef = useRef<HTMLDivElement>(null);

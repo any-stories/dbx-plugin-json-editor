@@ -23,6 +23,8 @@ interface PanelProps {
   onDragEnter: () => void;
   onDragLeave: () => void;
   onDropFile: (file: File) => void;
+  /** panel 顶部积雪帽, 贴在卡片上沿 */
+  cap?: ReactNode;
   menu: ReactNode;
   children: ReactNode;
 }
@@ -39,6 +41,7 @@ export function Panel({
   onDragEnter,
   onDragLeave,
   onDropFile,
+  cap,
   menu,
   children,
 }: PanelProps): ReactElement {
@@ -84,6 +87,7 @@ export function Panel({
       onDrop={handleDrop}
     >
       <div className="panel">
+        {cap}
         <div className="file-drop">
           <div
             className={`file-drop-target${

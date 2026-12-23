@@ -20,7 +20,7 @@ interface ApplicationMenuProps {
   /** 打开 Configuration 弹框 */
   onOpenConfiguration: () => void;
   /** 点击所有字符后 */
-  onOpenNiceDay: () => void;
+  onOpenFestive: () => void;
 }
 
 /** 分组标题: disabled 项 + .ctx-menu-header (本模块独有, 仅顶栏用) */
@@ -33,7 +33,7 @@ export function ApplicationMenu({
   appearanceMode,
   onAppearanceMode,
   onOpenConfiguration,
-  onOpenNiceDay,
+  onOpenFestive,
 }: ApplicationMenuProps): ReactElement {
   const t = useT();
   // 顶栏是一条细长液态玻璃 (.lg-glass + surface 折射), 高度 50px, 默认 bezel/thickness 按短边自适应
@@ -73,8 +73,8 @@ export function ApplicationMenu({
   return (
     <header ref={headerRef} className="lg-glass application-menu">
       <nav className="application-menu__nav">
-        {/* Nice day 入口: 点完品牌字标所有可点击字符后触发 */}
-        <BrandLogo onAllClicked={onOpenNiceDay} />
+        {/* 点完品牌字标所有可点击字符后触发 */}
+        <BrandLogo onAllClicked={onOpenFestive} />
         <div className="application-menu__space" />
         {/* label + checkbox 控制 .menu-button-group 展开 */}
         <label className="application-menu__hamburger" htmlFor="hamburger-menu" title={t('app.toggleMainMenu')}>

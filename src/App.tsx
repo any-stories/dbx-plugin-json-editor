@@ -30,6 +30,8 @@ import { getParser } from './core/parser';
 import { installContextMenuGuard } from './jse/adapters/contextMenuAdapter';
 import { MenuRendererContext, glassRenderer } from './jse/renderers/rendererContext';
 import { installJseTooltipBounds } from './core/jseTooltipBounds';
+import { installSnowHolidaySync } from './curiosities/snowfall/snowStore';
+import { installCrushConsole } from './curiosities/devConsole';
 import { DEFAULT_QUERY_LANGUAGE_ID, QUERY_LANGUAGES } from './core/queryLanguages';
 import { resolveSchema } from './core/schema';
 import { downloadTextFile } from './core/download';
@@ -64,6 +66,9 @@ import { PanelActions } from './components/PanelActions';
 import { Splitter } from './components/Splitter';
 import { Toast } from './components/Toast';
 import { DialogHost } from './components/DialogHost';
+import { Snowfall } from './curiosities/snowfall/Snowfall';
+import { SnowCap } from './curiosities/snowfall/SnowCap';
+import { Surprise } from './curiosities/surprise/Surprise';
 import { useSplitLayout } from './hooks/useSplitLayout';
 import { useAppShortcuts, type TransformAction } from './hooks/useAppShortcuts';
 import { useWorkspacePersistence } from './hooks/useWorkspacePersistence';
@@ -79,7 +84,12 @@ export default function App() {
   const [editorConfig, setEditorConfig] = useState<EditorConfig | null>(null);
   const [configOpen, setConfigOpen] = useState(false);
   // 打开时才挂载整层 (含内置爱心粒子 canvas), 关闭即从 DOM 移除
-  const [niceDayOpen, setNiceDayOpen] = useState(false);
+  const [festiveOpen, setFestiveOpen] = useState(false);
+  // 供 __crush 读取当前开关状态: 调试入口只安装一次, 用 ref 避免闭包捕获初始值
+  const festiveOpenRef = useRef(festiveOpen);
+  useEffect(() => {
+    festiveOpenRef.current = festiveOpen;
+  }, [festiveOpen]);
   // Document properties / JSON schema 弹框所属面板
   const [propertiesPane, setPropertiesPane] = useState<PaneKey | null>(null);
   const [schemaPane, setSchemaPane] = useState<PaneKey | null>(null);
@@ -163,6 +173,27 @@ export default function App() {
   );
   const idOf = useCallback((pane: PaneKey): string | null => (pane === 'left' ? leftId : rightId), [leftId, rightId]);
   const activeDoc = docOf(focusedPane);
+
+  // 飘雪随日期覆盖联动: fakeDate/reset 后重新决议开关
+  useEffect(() => installSnowHolidaySync(), []);
+
+  // 统一调试入口 __crush
+  useEffect(
+    () =>
+      installCrushConsole({
+        // 同步更新 ref: 同一 tick 内连续调用 openXmas/silver 时 guard 需立即生效, 不能等 effect
+        openFestive: () => {
+          festiveOpenRef.current = true;
+          setFestiveOpen(true);
+        },
+        closeFestive: () => {
+          festiveOpenRef.current = false;
+          setFestiveOpen(false);
+        },
+        isOpen: () => festiveOpenRef.current,
+      }),
+    [],
+  );
 
   // 行内上下文菜单的原生交互: 触发按钮走右键定位链路, 菜单打开时先关闭再放行点击
   useEffect(() => installContextMenuGuard(), []);
@@ -678,7 +709,7 @@ export default function App() {
       csvImport !== null ||
       csvExport !== null ||
       transformRequest !== null ||
-      niceDayOpen,
+      festiveOpen,
     onExitFullscreen: () => setFullscreenPane(null),
   });
 
@@ -746,6 +777,7 @@ export default function App() {
         focused={focused}
         dragging={dragPane === pane}
         resizing={resizing}
+        cap={<SnowCap pane={pane} />}
         onFocusPane={() => setFocusedPane(pane)}
         onDragEnter={() => setDragPane(pane)}
         onDragLeave={() => setDragPane((prev) => (prev === pane ? null : prev))}
@@ -791,7 +823,7 @@ export default function App() {
               setPaneModes((prev) => ({ ...prev, [pane]: mode }));
             }}
             onAction={(action, anchor) => {
-              // 上下文菜单: 取 "当前选中内容" 的菜单项给工具栏那颗常驻 GlassMenu
+              // 上下文菜单: 取 "当前选中内容" 的菜单项给工具栏该常驻 GlassMenu
               if (action === 'context-menu') {
                 if (editorRefs.current[pane]?.openContextMenu(anchor) !== true) {
                   flashMessage(t('message.noSelection'));
@@ -858,11 +890,13 @@ export default function App() {
     <I18nProvider locale={locale}>
       <MenuRendererContext.Provider value={glassRenderer}>
         <div className="app">
+          <Snowfall isDark={dark} />
+
           <ApplicationMenu
             appearanceMode={appearanceMode}
             onAppearanceMode={setAppearanceMode}
             onOpenConfiguration={() => setConfigOpen(true)}
-            onOpenNiceDay={() => setNiceDayOpen(true)}
+            onOpenFestive={() => setFestiveOpen(true)}
           />
 
           <div className="body">
@@ -959,11 +993,8 @@ export default function App() {
               onNotify: flashMessage,
               onClose: () => setCsvExport(null),
             }}
-            niceDay={{
-              open: niceDayOpen,
-              onClose: () => setNiceDayOpen(false),
-            }}
           />
+          <Surprise open={festiveOpen} onClose={() => setFestiveOpen(false)} />
         </div>
       </MenuRendererContext.Provider>
     </I18nProvider>

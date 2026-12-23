@@ -19,6 +19,7 @@ const en = {
     // Configuration
     configurationTitle: 'Change configuration: fontSize, indentation, escaping of special characters',
     closeDialog: 'Close window',
+    xmasUnavailable: '3D view is unavailable in this browser.',
     toggleMainMenu: 'Toggle main menu',
   },
   config: {

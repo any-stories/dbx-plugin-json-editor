@@ -21,12 +21,15 @@
     "natural-compare-lite": "^1.4.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "three": "^0.188.0",
     "vanilla-jsoneditor": "^3.13.0"
   },
   "devDependencies": {
+    "@alibaba-group/open-code-review": "^1.14.17",
     "@eslint/js": "^10.0.1",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.188.0",
     "@vitejs/plugin-react": "^6.3.0",
     "eslint": "^10.14.0",
     "eslint-plugin-react-hooks": "^7.1.1",

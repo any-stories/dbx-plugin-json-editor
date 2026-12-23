@@ -314,6 +314,20 @@ button {
   pointer-events: none;
 }
 
+/* 飘雪效果: 全屏固定覆盖面板内容, 底部积雪保持可见, 不影响指针交互.
+   层级高于面板 (1), 低于顶栏 (6)、工具栏 (60)、弹窗 (1200+) 和通知 (9999).
+   雪花仅覆盖编辑区及间隙, 不遮挡菜单和弹窗. */
+.snowfall {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
 /* ---------- 顶栏 ---------- */
 .application-menu {
   position: relative;
@@ -806,6 +820,42 @@ body.jse-theme-dark .app .body .contents-panel .center-panel .draggable-splitter
   flex-direction: column;
 }
 
+/* 圣诞积雪帽: 参照 jolio-noel ComposerSnowCap, 盖在 panel 卡片顶边上的有机雪脊.
+   单段 SVG 横向拉伸, viewBox 600x28. 两端左右各缩进 18px, 避开 panel 22px 大圆角
+   让雪帽端点落在圆角平直段起点, 不越出弧线.
+   纯装饰不拦截指针, 抬到菜单(z-index 1)之上 */
+.snow-cap {
+  position: absolute;
+  top: -18px;
+  right: 18px;
+  left: 18px;
+  z-index: 2;
+  height: 28px;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.snow-cap__inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 65%;
+  filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.16));
+  /* 厚度随 level 变化的 spring 观感: 用带轻微回弹的缓动近似参考的 spring */
+  transition: transform 520ms cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+
+.snow-cap__svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
 /* ---------- 面板菜单 (.panel-menu) ---------- */
 /* position: relative : 菜单绘制层级高于常驻的 .file-drop 绝对定位遮罩,
    否则 New / Full screen 等非定位按钮会被遮罩截获点击 */
@@ -1156,7 +1206,7 @@ body.jse-theme-dark .panel .panel-menu .buttons .lg-button[aria-expanded='true']
 
 .editor-toolbar {
   position: relative;
-  /* 工具栏那颗库 GlassMenu 的菜单浮层是 absolute, 需要盖在后面的编辑器之上 */
+  /* 工具栏该库 GlassMenu 的菜单浮层是 absolute, 需要盖在后面的编辑器之上 */
   z-index: 60;
   flex: none;
   display: flex;
@@ -1358,8 +1408,8 @@ body.jse-theme-dark .panel .jse-main .jse-status-bar {
 }
 
 /* 行内 "打开上下文菜单" 按钮 (行右侧三点) 与插入线右端的 "插入 / 粘贴" 按钮是同一个 svelte 组件
-   (jse-context-menu-pointer), 交互: 行内那颗只在点击 key / value 选中后才出现,
-   插入线那颗只在悬停或选中插入位时出现; 这里仅替换外观: 材质对齐库 GlassButton (glass 变体),
+   (jse-context-menu-pointer), 交互: 行内按钮只在点击 key / value 选中后才出现,
+   插入线按钮只在悬停或选中插入位时出现; 这里仅替换外观: 材质对齐库 GlassButton (glass 变体),
    中性半透明玻璃 + 发丝边 + 内高光, 不带任何强调色 */
 /* 选择器比 jse 自带的 .jse-selected 实色规则更具体一档 (button 元素选择器), 保证玻璃底生效 */
 .panel .jse-main button.jse-context-menu-pointer,
@@ -1435,7 +1485,7 @@ body.jse-theme-dark .modal .jse-main button.jse-context-menu-pointer:hover {
 /* 行内三点的出现时机 (点击 key / value 选中后才出现),
    悬浮只出现插入线, 见 .jse-insert-area 一节 */
 
-/* 菜单展开期间, 由锚点矩形命中的那颗原生按钮临时隐形: 浮层是半透明玻璃, 原生按钮若仍在会从
+/* 菜单展开期间, 由锚点矩形命中的该原生按钮临时隐形: 浮层是半透明玻璃, 原生按钮若仍在会从
    菜单底下透出, 看起来像"按钮没变成菜单". 用 opacity 而非 visibility, 让库触发钮能接管起点视觉;
    关闭时 Renderer 卸载会移除该类, 按钮随即恢复. */
 .jse-context-menu-pointer.ctx-menu-origin-hidden {
@@ -1449,7 +1499,7 @@ body.jse-theme-dark .modal .jse-main button.jse-context-menu-pointer:hover {
   visibility: hidden;
 }
 
-/* 行内圆钮 / 工具栏按钮 / 插入线触发: 触发器按锚点矩形显形并伪装成那颗按钮,
+/* 行内圆钮 / 工具栏按钮 / 插入线触发: 触发器按锚点矩形显形并伪装成该按钮,
    库的 shape() 便从按钮原形长成菜单 (圆钮 -> 菜单), 与 iOS GlassMenu 一致.
    --morph-w/h 由 renderer 从锚点矩形注入; 圆钮时 w=h 得正圆, 工具栏按钮时得胶囊.
    起点按钮展开时由库 shape() 淡出, 真实按钮此刻被菜单盖住, 视觉上就是按钮变菜单. */
@@ -1850,7 +1900,7 @@ body.jse-theme-dark .modal .jse-main .jse-insert-area::before {
     var(--lg-shadow-1),
     var(--lg-inset),
     inset 0 1px 0 rgb(255 255 255 / 0.75);
-  /* 写死 20px: 面板本身是 .lg-glass, 库在它上面把 --lg-blur 降到了 6px,
+  /* 固定为 20px: 面板本身是 .lg-glass, 库在它上面把 --lg-blur 降到了 6px,
      继承会使这些按钮的模糊弱于库 GlassButton (blur 20px) */
   backdrop-filter: blur(20px) saturate(var(--lg-saturate)) brightness(1.04);
   color: var(--lg-text);
@@ -3757,8 +3807,8 @@ body.jse-theme-dark .modal-titlebar {
 }
 
 /* ---------- Settings NiceDay: Draggable Liquid Glass ----------
-   整层 portal 到 body, z-index 高于全屏层 / 菜单 / toast (最高 9999);
-   粒子是同一层透明 canvas, 只在打开时挂载, 关闭即停 rAF */
+   Portal 到 body, 覆盖全屏层、菜单和 Toast (z-index: 10000).
+   粒子使用同层透明 Canvas, 仅在打开时挂载, 关闭时停止 rAF. */
 .nice-day-layer {
   position: fixed;
   inset: 0;
@@ -3766,8 +3816,7 @@ body.jse-theme-dark .modal-titlebar {
   display: grid;
   place-items: center;
   pointer-events: none;
-  /* 整层是应用外壳而非可编辑内容: 双击/拖拽空白处不选中文字,
-     避免浏览器弹出选中文本的浮动菜单 (搜索/复制/隐藏/更多) */
+  /* 外层容器不参与文本选择, 避免拖拽或双击空白区域触发浏览器选中文本菜单. */
   user-select: none;
   -webkit-user-select: none;
 }
@@ -4038,4 +4087,336 @@ body
   ) {
   user-select: text;
   -webkit-user-select: text;
+}
+
+/* Christmas Tree 不参与 reduced-motion. */
+.xmas-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.xmas-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: auto;
+  cursor: default;
+  background: radial-gradient(ellipse at 50% 42%, rgb(58 32 44 / 0.72), rgb(12 4 8 / 0.94) 72%);
+  animation: xmas-fade-in 520ms ease-out both;
+}
+
+body.jse-theme-dark .xmas-backdrop {
+  background: radial-gradient(ellipse at 50% 42%, rgb(40 20 32 / 0.8), rgb(3 1 3 / 0.96) 72%);
+}
+
+/* canvas 是手势载体: 显式 auto 接收 pointer/wheel, touch-action:none 让双指手势不被页面拦截 */
+.xmas-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  pointer-events: auto;
+  touch-action: none;
+  cursor: grab;
+  animation: xmas-fade-in 700ms ease-out both;
+}
+
+.xmas-canvas:active {
+  cursor: grabbing;
+}
+
+/* 交互 UI 容器: 覆满整层承载焦点陷阱, 自身不拦截手势, 仅子元素按需 auto */
+.xmas-ui {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  color: #f4f8ff;
+  font-family: var(--main-font-family);
+}
+
+.xmas-topbar {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  z-index: 3;
+  pointer-events: auto;
+}
+
+.xmas-greeting {
+  position: absolute;
+  bottom: clamp(28px, 6vh, 64px);
+  left: 50%;
+  z-index: 2;
+  width: min(680px, calc(100vw - 40px));
+  transform: translateX(-50%);
+  text-align: center;
+  pointer-events: none;
+  animation: xmas-greeting-in 900ms cubic-bezier(0.22, 1, 0.36, 1) 200ms both;
+}
+
+.xmas-greeting-title {
+  margin: 0;
+  font-family:
+    'Snell Roundhand', 'Edwardian Script ITC', 'Segoe Script', 'Brush Script MT', 'Vladimir Script', 'Apple Chancery',
+    cursive;
+  font-size: clamp(42px, 6.4vw, 76px);
+  font-weight: 400;
+  line-height: 1.24;
+  letter-spacing: 0;
+  background-image:
+    linear-gradient(100deg, transparent 42%, rgb(255 255 255 / 0.85) 50%, transparent 58%),
+    linear-gradient(180deg, #ffffff 0%, #ffcdd2 52%, #fdbcda 100%);
+  background-size:
+    260% 100%,
+    100% 100%;
+  background-position:
+    180% 0,
+    0 0;
+  background-repeat: no-repeat;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-stroke: 0.5px rgb(128 48 92 / 0.42);
+  text-shadow:
+    0 1px 0 rgb(255 255 255 / 0.55),
+    0 2px 1px rgb(122 40 88 / 0.32),
+    0 4px 4px rgb(122 40 88 / 0.24),
+    0 10px 20px rgb(234 129 176 / 0.42),
+    0 22px 48px rgb(234 129 176 / 0.28);
+  animation: xmas-greeting-shine 5.6s ease-in-out 1.4s infinite;
+}
+
+.xmas-greeting-error {
+  margin: 10px 0 0;
+  font-size: clamp(12px, 1.4vw, 14px);
+  color: rgb(255 205 210 / 0.86);
+}
+
+/* 右下角手势说明: 圆形图标触发 + 点击弹出的深色玻璃面板 */
+.xmas-gestures {
+  position: absolute;
+  right: 20px;
+  bottom: 20px;
+  z-index: 4;
+  pointer-events: auto;
+}
+
+.xmas-gesture-toggle {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin-left: auto;
+  border: 1px solid rgb(255 255 255 / 0.22);
+  border-radius: 50%;
+  background: rgb(30 20 34 / 0.42);
+  -webkit-backdrop-filter: blur(16px) saturate(1.5);
+  backdrop-filter: blur(16px) saturate(1.5);
+  box-shadow:
+    0 8px 24px rgb(0 0 0 / 0.28),
+    inset 0 1px 0 rgb(255 255 255 / 0.14);
+  color: #ffe4f1;
+  cursor: pointer;
+  transition:
+    background 160ms ease,
+    transform 160ms ease;
+}
+
+.xmas-gesture-toggle:hover {
+  background: rgb(52 32 50 / 0.62);
+  transform: translateY(-1px);
+}
+
+.xmas-gesture-toggle:focus-visible {
+  outline: 2px solid #fdbcda;
+  outline-offset: 3px;
+}
+
+/* GlassCard 的 padding 是内联样式 (padding="0"), 内边距放到子元素; 材质变量覆盖适配深色圣诞场景 */
+.xmas-gesture-panel.lg-glass {
+  --lg-glass-fill: rgb(38 26 34 / 0.66);
+  --lg-glass-blur: 24px;
+  --lg-saturate: 1.5;
+  --lg-glass-shadow: 0 24px 64px -20px rgb(0 0 0 / 0.7);
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 10px);
+  width: min(360px, calc(100vw - 40px));
+  color: #f4f8ff;
+  font-family: var(--main-font-family);
+  animation: xmas-gesture-in 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.xmas-gesture-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px 10px;
+}
+
+.xmas-gesture-panel-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.xmas-gesture-panel-close {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  flex: none;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.08);
+  color: rgb(255 255 255 / 0.78);
+  cursor: pointer;
+}
+
+.xmas-gesture-panel-close:hover {
+  background: rgb(255 255 255 / 0.16);
+  color: #ffffff;
+}
+
+.xmas-gesture-panel-close:focus-visible {
+  outline: 2px solid #fdbcda;
+  outline-offset: 2px;
+}
+
+.xmas-gesture-list {
+  margin: 0;
+  padding: 0 16px 8px;
+  list-style: none;
+}
+
+.xmas-gesture-row {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 6px 0;
+  border-top: 1px solid rgb(255 255 255 / 0.09);
+  font-size: 12px;
+}
+
+.xmas-gesture-row-icon {
+  display: grid;
+  place-items: center;
+  color: rgb(253 188 218 / 0.92);
+}
+
+.xmas-gesture-row-action {
+  color: #ffffff;
+  line-height: 1.35;
+}
+
+.xmas-gesture-row-effect {
+  color: rgb(255 255 255 / 0.55);
+  white-space: nowrap;
+  text-align: right;
+}
+
+/* Silver 冷色水晶版: 背景与祝福文字改为银蓝色调, 与樱粉版区分 */
+.xmas-layer.is-silver .xmas-backdrop {
+  background: radial-gradient(ellipse at 50% 38%, rgb(14 30 58 / 0.62), rgb(2 6 16 / 0.92) 72%);
+}
+body.jse-theme-dark .xmas-layer.is-silver .xmas-backdrop {
+  background: radial-gradient(ellipse at 50% 38%, rgb(8 18 40 / 0.7), rgb(0 1 6 / 0.95) 72%);
+}
+.xmas-layer.is-silver .xmas-greeting-title {
+  background-image:
+    linear-gradient(100deg, transparent 42%, rgb(255 255 255 / 0.9) 50%, transparent 58%),
+    linear-gradient(180deg, #ffffff 0%, #d6e8ff 55%, #9ec8ff 100%);
+  -webkit-text-stroke: 0.5px rgb(40 78 140 / 0.42);
+  text-shadow:
+    0 1px 0 rgb(255 255 255 / 0.6),
+    0 2px 1px rgb(30 62 124 / 0.34),
+    0 4px 4px rgb(30 62 124 / 0.26),
+    0 10px 20px rgb(120 170 255 / 0.44),
+    0 22px 48px rgb(120 170 255 / 0.3);
+}
+.xmas-layer.is-silver .xmas-greeting-error {
+  color: rgb(220 236 255 / 0.86);
+}
+.xmas-layer.is-silver .xmas-gesture-toggle {
+  border-color: rgb(220 236 255 / 0.24);
+  background: rgb(18 30 52 / 0.46);
+  color: #e6f1ff;
+}
+.xmas-layer.is-silver .xmas-gesture-toggle:hover {
+  background: rgb(30 48 78 / 0.66);
+}
+.xmas-layer.is-silver .xmas-gesture-toggle:focus-visible {
+  outline-color: #9ec8ff;
+}
+.xmas-layer.is-silver .xmas-gesture-panel.lg-glass {
+  --lg-glass-fill: rgb(20 34 58 / 0.66);
+}
+.xmas-layer.is-silver .xmas-gesture-panel-close:focus-visible {
+  outline-color: #9ec8ff;
+}
+.xmas-layer.is-silver .xmas-gesture-row-icon {
+  color: rgb(190 216 255 / 0.92);
+}
+
+@keyframes xmas-gesture-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes xmas-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes xmas-greeting-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 18px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+/* 高光条扫过字形: 两端高光都在容器外, 循环跳回不可见 */
+@keyframes xmas-greeting-shine {
+  0%,
+  12% {
+    background-position:
+      180% 0,
+      0 0;
+  }
+  56%,
+  100% {
+    background-position:
+      -80% 0,
+      0 0;
+  }
+}
+
+/* 关闭: 出场淡出由 useModalFade 对整层走 WAAPI; is-closing 只屏蔽指针 */
+.xmas-layer.is-closing .xmas-backdrop,
+.xmas-layer.is-closing .xmas-canvas,
+.xmas-layer.is-closing .xmas-ui {
+  pointer-events: none;
 }

@@ -1,7 +1,8 @@
 /**
- * 弹框宿主: Configuration / Transform / Document properties / JSON Schema / CSV Import / CSV Export / Nice day
+ * 弹框宿主: Configuration / Transform / Document properties / JSON Schema / CSV Import / CSV Export
  *
- * 从 App 抽出编排与条件渲染; 主控只负责状态与动作, 弹框之间的联动 (properties -> schema) 也留在宿主内.
+ * 负责弹框的统一编排与条件渲染, 将弹框联动逻辑 (properties -> schema) 收敛在宿主内.
+ * App 主控仅负责状态管理与动作处理.
  */
 
 import type { ReactElement } from 'react';
@@ -19,8 +20,6 @@ import { DocumentPropertiesModal } from './DocumentPropertiesModal';
 import { JsonSchemaModal } from './JsonSchemaModal';
 import { CsvExportModal, CsvImportModal } from './CsvModal';
 import { ConfirmModal } from './ConfirmModal';
-import { NiceDayCard } from './NiceDayCard';
-
 interface TransformRequest {
   from: PaneKey;
   to: PaneKey;
@@ -92,10 +91,6 @@ export interface DialogHostProps {
     onNotify: (message: string) => void;
     onClose: () => void;
   };
-  niceDay: {
-    open: boolean;
-    onClose: () => void;
-  };
 }
 
 export function DialogHost({
@@ -109,7 +104,6 @@ export function DialogHost({
   newDocument,
   csvImport,
   csvExport,
-  niceDay,
 }: DialogHostProps): ReactElement {
   // 回调闭包内不保留属性判空结果, 把参与判空的字段固化为局部常量
   const transformRequest = transform.request;
@@ -206,8 +200,6 @@ export function DialogHost({
           onClose={csvExport.onClose}
         />
       ) : null}
-
-      {niceDay.open ? <NiceDayCard onClose={niceDay.onClose} /> : null}
     </>
   );
 }
