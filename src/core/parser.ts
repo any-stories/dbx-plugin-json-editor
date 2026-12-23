@@ -8,7 +8,7 @@
 
 import { parse as parseLossless, stringify as stringifyLossless } from 'lossless-json';
 import type { JSONParser } from 'vanilla-jsoneditor';
-import type { ParserId } from './editorConfig';
+import type { ParserId } from './editor-config';
 
 // auto 档的体量阈值 (字符数): 超过即切换 native 解析器
 export const AUTO_PARSER_SIZE_LIMIT = 1_000_000;

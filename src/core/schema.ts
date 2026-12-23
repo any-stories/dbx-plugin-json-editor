@@ -3,7 +3,7 @@
  */
 
 import type { JSONSchema } from 'vanilla-jsoneditor';
-import { validateSchemaStructure } from './schemaValidator';
+import { validateSchemaStructure } from './schema-validator';
 import type { PaneKey } from './workspace';
 
 /** 试校验一个 Schema 的结构, 返回 null 表示可用, 否则返回人类可读的错误信息.

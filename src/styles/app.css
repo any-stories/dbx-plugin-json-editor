@@ -254,7 +254,7 @@ button {
   font-size: var(--main-font-size);
 }
 
-/* 图标: Lucide 线性图标 (组件库参数在 Icon.tsx 里统一), 跟随字号并以 1em 光学尺寸对齐文字 */
+/* 图标: Lucide 线性图标 (组件库参数在 icon.tsx 里统一), 跟随字号并以 1em 光学尺寸对齐文字 */
 .icon {
   display: inline-block;
   flex: none;
@@ -697,7 +697,7 @@ body.jse-theme-dark .application-menu .settings-menu-glass > .lg-button[aria-exp
 }
 
 /* ---------- 面板: 玻璃卡片 ---------- */
-/* 面板卡片 = 液态玻璃根节点 (Panel.tsx 里 .lg-glass + useRefraction 烤折射图),
+/* 面板卡片 = 液态玻璃根节点 (panel.tsx 里 .lg-glass + useRefraction 烤折射图),
    这里经库的逐表面覆盖变量调 fill / blur / 阴影, 只留尺寸 / 圆角 */
 .app .body .contents-panel .left-panel,
 .app .body .contents-panel .right-panel {
@@ -3889,7 +3889,7 @@ body.jse-theme-dark .nice-day-backdrop {
   }
 }
 
-/* 关闭: 出场淡出由 useModalFade 对整层走 WAAPI (见 hooks/useModalFade.ts,
+/* 关闭: 出场淡出由 useModalFade 对整层走 WAAPI (见 hooks/use-modal-fade.ts,
    已挂载元素上替换 CSS 动画会冻在第一帧, 故不用 keyframes 做出场);
    is-closing 只负责淡出期间屏蔽指针 (backdrop / anchor 显式开了 auto) */
 .nice-day-layer.is-closing .nice-day-backdrop,
@@ -4090,7 +4090,7 @@ body
 }
 
 /* Christmas Tree 不参与 reduced-motion. */
-.xmas-layer {
+.christmas-layer {
   position: fixed;
   inset: 0;
   z-index: 10000;
@@ -4099,22 +4099,22 @@ body
   -webkit-user-select: none;
 }
 
-.xmas-backdrop {
+.christmas-backdrop {
   position: absolute;
   inset: 0;
   z-index: 0;
   pointer-events: auto;
   cursor: default;
   background: radial-gradient(ellipse at 50% 42%, rgb(58 32 44 / 0.72), rgb(12 4 8 / 0.94) 72%);
-  animation: xmas-fade-in 520ms ease-out both;
+  animation: christmas-fade-in 520ms ease-out both;
 }
 
-body.jse-theme-dark .xmas-backdrop {
+body.jse-theme-dark .christmas-backdrop {
   background: radial-gradient(ellipse at 50% 42%, rgb(40 20 32 / 0.8), rgb(3 1 3 / 0.96) 72%);
 }
 
 /* canvas 是手势载体: 显式 auto 接收 pointer/wheel, touch-action:none 让双指手势不被页面拦截 */
-.xmas-canvas {
+.christmas-canvas {
   position: absolute;
   inset: 0;
   z-index: 1;
@@ -4123,15 +4123,15 @@ body.jse-theme-dark .xmas-backdrop {
   pointer-events: auto;
   touch-action: none;
   cursor: grab;
-  animation: xmas-fade-in 700ms ease-out both;
+  animation: christmas-fade-in 700ms ease-out both;
 }
 
-.xmas-canvas:active {
+.christmas-canvas:active {
   cursor: grabbing;
 }
 
 /* 交互 UI 容器: 覆满整层承载焦点陷阱, 自身不拦截手势, 仅子元素按需 auto */
-.xmas-ui {
+.christmas-ui {
   position: absolute;
   inset: 0;
   z-index: 2;
@@ -4140,7 +4140,7 @@ body.jse-theme-dark .xmas-backdrop {
   font-family: var(--main-font-family);
 }
 
-.xmas-topbar {
+.christmas-topbar {
   position: absolute;
   top: 20px;
   right: 20px;
@@ -4148,7 +4148,7 @@ body.jse-theme-dark .xmas-backdrop {
   pointer-events: auto;
 }
 
-.xmas-greeting {
+.christmas-greeting {
   position: absolute;
   bottom: clamp(28px, 6vh, 64px);
   left: 50%;
@@ -4157,10 +4157,10 @@ body.jse-theme-dark .xmas-backdrop {
   transform: translateX(-50%);
   text-align: center;
   pointer-events: none;
-  animation: xmas-greeting-in 900ms cubic-bezier(0.22, 1, 0.36, 1) 200ms both;
+  animation: christmas-greeting-in 900ms cubic-bezier(0.22, 1, 0.36, 1) 200ms both;
 }
 
-.xmas-greeting-title {
+.christmas-greeting-title {
   margin: 0;
   font-family:
     'Snell Roundhand', 'Edwardian Script ITC', 'Segoe Script', 'Brush Script MT', 'Vladimir Script', 'Apple Chancery',
@@ -4189,17 +4189,17 @@ body.jse-theme-dark .xmas-backdrop {
     0 4px 4px rgb(122 40 88 / 0.24),
     0 10px 20px rgb(234 129 176 / 0.42),
     0 22px 48px rgb(234 129 176 / 0.28);
-  animation: xmas-greeting-shine 5.6s ease-in-out 1.4s infinite;
+  animation: christmas-greeting-shine 5.6s ease-in-out 1.4s infinite;
 }
 
-.xmas-greeting-error {
+.christmas-greeting-error {
   margin: 10px 0 0;
   font-size: clamp(12px, 1.4vw, 14px);
   color: rgb(255 205 210 / 0.86);
 }
 
 /* 右下角手势说明: 圆形图标触发 + 点击弹出的深色玻璃面板 */
-.xmas-gestures {
+.christmas-gestures {
   position: absolute;
   right: 20px;
   bottom: 20px;
@@ -4207,7 +4207,7 @@ body.jse-theme-dark .xmas-backdrop {
   pointer-events: auto;
 }
 
-.xmas-gesture-toggle {
+.christmas-gesture-toggle {
   display: grid;
   place-items: center;
   width: 40px;
@@ -4228,18 +4228,18 @@ body.jse-theme-dark .xmas-backdrop {
     transform 160ms ease;
 }
 
-.xmas-gesture-toggle:hover {
+.christmas-gesture-toggle:hover {
   background: rgb(52 32 50 / 0.62);
   transform: translateY(-1px);
 }
 
-.xmas-gesture-toggle:focus-visible {
+.christmas-gesture-toggle:focus-visible {
   outline: 2px solid #fdbcda;
   outline-offset: 3px;
 }
 
 /* GlassCard 的 padding 是内联样式 (padding="0"), 内边距放到子元素; 材质变量覆盖适配深色圣诞场景 */
-.xmas-gesture-panel.lg-glass {
+.christmas-gesture-panel.lg-glass {
   --lg-glass-fill: rgb(38 26 34 / 0.66);
   --lg-glass-blur: 24px;
   --lg-saturate: 1.5;
@@ -4250,10 +4250,10 @@ body.jse-theme-dark .xmas-backdrop {
   width: min(360px, calc(100vw - 40px));
   color: #f4f8ff;
   font-family: var(--main-font-family);
-  animation: xmas-gesture-in 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: christmas-gesture-in 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-.xmas-gesture-panel-head {
+.christmas-gesture-panel-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -4261,13 +4261,13 @@ body.jse-theme-dark .xmas-backdrop {
   padding: 14px 16px 10px;
 }
 
-.xmas-gesture-panel-title {
+.christmas-gesture-panel-title {
   font-size: 15px;
   font-weight: 700;
   color: #ffffff;
 }
 
-.xmas-gesture-panel-close {
+.christmas-gesture-panel-close {
   display: grid;
   place-items: center;
   width: 24px;
@@ -4280,23 +4280,23 @@ body.jse-theme-dark .xmas-backdrop {
   cursor: pointer;
 }
 
-.xmas-gesture-panel-close:hover {
+.christmas-gesture-panel-close:hover {
   background: rgb(255 255 255 / 0.16);
   color: #ffffff;
 }
 
-.xmas-gesture-panel-close:focus-visible {
+.christmas-gesture-panel-close:focus-visible {
   outline: 2px solid #fdbcda;
   outline-offset: 2px;
 }
 
-.xmas-gesture-list {
+.christmas-gesture-list {
   margin: 0;
   padding: 0 16px 8px;
   list-style: none;
 }
 
-.xmas-gesture-row {
+.christmas-gesture-row {
   display: grid;
   grid-template-columns: 22px minmax(0, 1fr) auto;
   align-items: center;
@@ -4307,31 +4307,31 @@ body.jse-theme-dark .xmas-backdrop {
   font-size: 12px;
 }
 
-.xmas-gesture-row-icon {
+.christmas-gesture-row-icon {
   display: grid;
   place-items: center;
   color: rgb(253 188 218 / 0.92);
 }
 
-.xmas-gesture-row-action {
+.christmas-gesture-row-action {
   color: #ffffff;
   line-height: 1.35;
 }
 
-.xmas-gesture-row-effect {
+.christmas-gesture-row-effect {
   color: rgb(255 255 255 / 0.55);
   white-space: nowrap;
   text-align: right;
 }
 
 /* Silver 冷色水晶版: 背景与祝福文字改为银蓝色调, 与樱粉版区分 */
-.xmas-layer.is-silver .xmas-backdrop {
+.christmas-layer.is-silver .christmas-backdrop {
   background: radial-gradient(ellipse at 50% 38%, rgb(14 30 58 / 0.62), rgb(2 6 16 / 0.92) 72%);
 }
-body.jse-theme-dark .xmas-layer.is-silver .xmas-backdrop {
+body.jse-theme-dark .christmas-layer.is-silver .christmas-backdrop {
   background: radial-gradient(ellipse at 50% 38%, rgb(8 18 40 / 0.7), rgb(0 1 6 / 0.95) 72%);
 }
-.xmas-layer.is-silver .xmas-greeting-title {
+.christmas-layer.is-silver .christmas-greeting-title {
   background-image:
     linear-gradient(100deg, transparent 42%, rgb(255 255 255 / 0.9) 50%, transparent 58%),
     linear-gradient(180deg, #ffffff 0%, #d6e8ff 55%, #9ec8ff 100%);
@@ -4343,31 +4343,31 @@ body.jse-theme-dark .xmas-layer.is-silver .xmas-backdrop {
     0 10px 20px rgb(120 170 255 / 0.44),
     0 22px 48px rgb(120 170 255 / 0.3);
 }
-.xmas-layer.is-silver .xmas-greeting-error {
+.christmas-layer.is-silver .christmas-greeting-error {
   color: rgb(220 236 255 / 0.86);
 }
-.xmas-layer.is-silver .xmas-gesture-toggle {
+.christmas-layer.is-silver .christmas-gesture-toggle {
   border-color: rgb(220 236 255 / 0.24);
   background: rgb(18 30 52 / 0.46);
   color: #e6f1ff;
 }
-.xmas-layer.is-silver .xmas-gesture-toggle:hover {
+.christmas-layer.is-silver .christmas-gesture-toggle:hover {
   background: rgb(30 48 78 / 0.66);
 }
-.xmas-layer.is-silver .xmas-gesture-toggle:focus-visible {
+.christmas-layer.is-silver .christmas-gesture-toggle:focus-visible {
   outline-color: #9ec8ff;
 }
-.xmas-layer.is-silver .xmas-gesture-panel.lg-glass {
+.christmas-layer.is-silver .christmas-gesture-panel.lg-glass {
   --lg-glass-fill: rgb(20 34 58 / 0.66);
 }
-.xmas-layer.is-silver .xmas-gesture-panel-close:focus-visible {
+.christmas-layer.is-silver .christmas-gesture-panel-close:focus-visible {
   outline-color: #9ec8ff;
 }
-.xmas-layer.is-silver .xmas-gesture-row-icon {
+.christmas-layer.is-silver .christmas-gesture-row-icon {
   color: rgb(190 216 255 / 0.92);
 }
 
-@keyframes xmas-gesture-in {
+@keyframes christmas-gesture-in {
   from {
     opacity: 0;
     transform: translateY(8px) scale(0.98);
@@ -4378,7 +4378,7 @@ body.jse-theme-dark .xmas-layer.is-silver .xmas-backdrop {
   }
 }
 
-@keyframes xmas-fade-in {
+@keyframes christmas-fade-in {
   from {
     opacity: 0;
   }
@@ -4387,7 +4387,7 @@ body.jse-theme-dark .xmas-layer.is-silver .xmas-backdrop {
   }
 }
 
-@keyframes xmas-greeting-in {
+@keyframes christmas-greeting-in {
   from {
     opacity: 0;
     transform: translate(-50%, 18px);
@@ -4399,7 +4399,7 @@ body.jse-theme-dark .xmas-layer.is-silver .xmas-backdrop {
 }
 
 /* 高光条扫过字形: 两端高光都在容器外, 循环跳回不可见 */
-@keyframes xmas-greeting-shine {
+@keyframes christmas-greeting-shine {
   0%,
   12% {
     background-position:
@@ -4415,8 +4415,8 @@ body.jse-theme-dark .xmas-layer.is-silver .xmas-backdrop {
 }
 
 /* 关闭: 出场淡出由 useModalFade 对整层走 WAAPI; is-closing 只屏蔽指针 */
-.xmas-layer.is-closing .xmas-backdrop,
-.xmas-layer.is-closing .xmas-canvas,
-.xmas-layer.is-closing .xmas-ui {
+.christmas-layer.is-closing .christmas-backdrop,
+.christmas-layer.is-closing .christmas-canvas,
+.christmas-layer.is-closing .christmas-ui {
   pointer-events: none;
 }

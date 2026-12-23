@@ -7,7 +7,7 @@
 import { createRoot } from 'react-dom/client';
 import '@zakisheriff/liquid-glass/styles.css';
 import './styles/app.css';
-import App from './App';
+import App from './app';
 
 const container = document.getElementById('root');
 if (container !== null) {

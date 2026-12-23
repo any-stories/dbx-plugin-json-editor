@@ -7,8 +7,8 @@
  * 仅导出纯函数, 宿主能力统一经 DBXAdapter 访问.
  */
 
-import { dbx } from '../host/DBXAdapter';
-import type { SaveOutcome } from '../host/DBXAdapter';
+import { dbx } from '../host/dbx-adapter';
+import type { SaveOutcome } from '../host/dbx-adapter';
 
 /**
  * 保存文本文件.

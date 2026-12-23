@@ -121,7 +121,7 @@ The plugin's manifest declares the minimal permission set:
 - `host.workbench` — provides the sandboxed workbench mount point and window title updates (`setTitle`).
 - `host.storage` — workspace persistence: workspace metadata plus per-document content shards (`doc:<id>` keys), with a 200,000-character pre-check per value to stay within the host's 256 KiB storage limit.
 
-All host access is funneled through a single adapter (`src/host/DBXAdapter.ts`), which talks only to the official Host API (`window.dbxPlugin`) and degrades to local defaults whenever a capability is unavailable.
+All host access is funneled through a single adapter (`src/host/dbx-adapter.ts`), which talks only to the official Host API (`window.dbxPlugin`) and degrades to local defaults whenever a capability is unavailable.
 
 ## Development
 

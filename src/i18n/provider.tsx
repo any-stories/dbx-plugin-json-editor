@@ -7,7 +7,7 @@
  */
 
 import type { ReactElement, ReactNode } from 'react';
-import { LocaleContext } from './useT';
+import { LocaleContext } from './use-t';
 import type { Locale } from './index';
 
 interface I18nProviderProps {

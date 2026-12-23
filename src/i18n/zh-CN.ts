@@ -19,7 +19,7 @@ const zhCN = {
     configuration: '配置编辑器',
     configurationTitle: '修改配置: 字号, 缩进, 特殊字符转义',
     closeDialog: '关闭窗口',
-    xmasUnavailable: '当前浏览器不支持 3D 视图。',
+    christmasUnavailable: '当前浏览器不支持 3D 视图。',
     toggleMainMenu: '切换主菜单',
   },
   config: {

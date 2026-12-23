@@ -2,7 +2,7 @@
  * 工作区持久化层
  */
 
-import { dbx } from '../host/DBXAdapter';
+import { dbx } from '../host/dbx-adapter';
 import { createDocument, maxNewDocumentNumber, type JsonDocument, type ViewMode } from './document';
 import {
   DEFAULT_EDITOR_CONFIG,
@@ -10,7 +10,7 @@ import {
   parseFontSize,
   type EditorConfig,
   type IndentValue,
-} from './editorConfig';
+} from './editor-config';
 import { isSchemaConfig, NONE_SCHEMA, type SchemaConfig } from './schema';
 import {
   DEFAULT_CSV_EXPORT_OPTIONS,
