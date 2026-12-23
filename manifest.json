@@ -3,7 +3,7 @@
   "manifest_version": 1,
   "id": "org.story.dbx-json-editor",
   "name": "JSON Editor",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "publisher": "story",
   "description": "A professional JSON editing workspace featuring Code, Tree and Table views, dual-pane editing, formatting, validation and diff.",
   "icon": "assets/plugin.svg",
