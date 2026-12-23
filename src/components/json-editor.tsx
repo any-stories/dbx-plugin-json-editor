@@ -209,6 +209,8 @@ export const JsonEditor = forwardRef<JsonEditorHandle, JsonEditorProps>(function
         escapeControlCharacters: config.escapeControlCharacters,
         escapeUnicodeCharacters: config.escapeUnicodeCharacters,
         flattenColumns: config.flattenColumns,
+        // 校验与编辑使用同一解析器: lossless 下自定义 schema 校验器收到 LosslessNumber 而非截断后的 double
+        validationParser: parser,
         // Transform 弹框: 查询语言多于一种时头部渲染语言切换按钮
         queryLanguages,
         queryLanguageId,
@@ -288,7 +290,7 @@ export const JsonEditor = forwardRef<JsonEditorHandle, JsonEditorProps>(function
   // 解析器切换即时生效 (Configuration > Parser)
   useEffect(() => {
     if (parser !== undefined) {
-      editorRef.current?.updateProps({ parser });
+      editorRef.current?.updateProps({ parser, validationParser: parser });
     }
   }, [parser]);
 

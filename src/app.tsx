@@ -24,9 +24,11 @@ import {
   smartFormatJson,
   type JsonDocument,
 } from './core/document';
+import { parseJson } from './core/json-text';
 import { calculateDiff, toPointer, type ContentDiff, type JSONPath } from './core/diff';
 import type { CsvExportOptions, CsvImportOptions } from './core/csv';
 import { getParser } from './core/parser';
+import type { JSONParser } from 'vanilla-jsoneditor';
 import { installContextMenuGuard } from './jse/adapters/context-menu-adapter';
 import { MenuRendererContext, glassRenderer } from './jse/renderers/renderer-context';
 import { installJseTooltipBounds } from './core/jse-tooltip-bounds';
@@ -110,7 +112,13 @@ export default function App() {
   // 全屏: CSS class 方案 (panel-contents.full-screen), 同一时间至多一个面板全屏
   const [fullscreenPane, setFullscreenPane] = useState<PaneKey | null>(null);
   // Transform 弹框: from 为源面板 (取 JSON), to 为目标面板 (写回); from === to 即就地转换
-  const [transformRequest, setTransformRequest] = useState<{ from: PaneKey; to: PaneKey; json: unknown } | null>(null);
+  // parser 与源文档解析时使用的一致, 供查询语言按同一体系转换数据
+  const [transformRequest, setTransformRequest] = useState<{
+    from: PaneKey;
+    to: PaneKey;
+    json: unknown;
+    parser: JSONParser;
+  } | null>(null);
   // file-drop 拖拽悬停: file-drop-dragging-over-frame/target 遮罩
   const [dragPane, setDragPane] = useState<PaneKey | null>(null);
   const [message, setMessage] = useState<Notice | null>(null);
@@ -293,8 +301,8 @@ export default function App() {
       return { content: null, error: null };
     }
     try {
-      const left = JSON.parse(leftDoc.content) as unknown;
-      const right = JSON.parse(rightDoc.content) as unknown;
+      const left = parseJson(leftDoc.content);
+      const right = parseJson(rightDoc.content);
       return { content: calculateDiff(left, right), error: null };
     } catch (cause) {
       // 不要求两侧均为合法 JSON: 解析失败走 diff-error 展示
@@ -592,7 +600,7 @@ export default function App() {
       if (variant === 'formatted') {
         text = formatJson(doc.content, editorConfig.indentation);
       } else if (variant === 'smart') {
-        text = smartFormatJson(doc.content, editorConfig.maxLineLength);
+        text = smartFormatJson(doc.content, editorConfig.maxLineLength, editorConfig.indentation);
       } else if (variant === 'compacted') {
         text = minifyJson(doc.content);
       } else if (variant === 'escaped') {
@@ -623,7 +631,8 @@ export default function App() {
       flashMessage(t('message.docLimit', { limit: MAX_DOCUMENTS }));
       return false;
     }
-    const doc = createDocument(null, text);
+    // 空面板首次写入同样视为已变更, 由保存流程分配 "New document N"
+    const doc = { ...createDocument(null, text), isDirty: true };
     setDocuments((prev) => [...prev, doc]);
     if (pane === 'left') {
       setLeftId(doc.id);
@@ -657,13 +666,15 @@ export default function App() {
       return;
     }
     let json: unknown;
+    const parser = getParser(editorConfig?.parserId ?? 'auto', source.content.length);
     try {
-      json = JSON.parse(source.content) as unknown;
+      // 与编辑器解析口径一致 (lossless 保留长数字, native 快速解析)
+      json = parser.parse(source.content);
     } catch {
       flashMessage(t('message.transformInvalid'));
       return;
     }
-    setTransformRequest({ from, to, json });
+    setTransformRequest({ from, to, json, parser });
   };
 
   // Compare, 开启时不强制 tree 模式而是给出可切换 tree 的通知
@@ -715,7 +726,7 @@ export default function App() {
 
   // #region Schema 解析: 每面板按 Document properties 配置解析为编辑器 Schema
   // 结果按 "文档 schema 配置 + 对面面板内容" 缓存: panel 类型实时跟随对面, 本面板输入
-  // 不触发重算, 避免每次按键都重建 Ajv 校验器 (schema 对象引用变化会重跑校验器 effect)
+  // 不触发重算, 避免每次按键都重建编辑器校验器 (schema 对象引用变化会重跑校验器 effect)
 
   const leftSchema = useMemo(
     () => resolveSchema(leftDoc?.schema, rightDoc?.content ?? ''),
@@ -838,7 +849,9 @@ export default function App() {
                 if (action === 'format') {
                   applyTransformToPane(pane, 'formatted', (content) => formatJson(content, indent));
                 } else if (action === 'format-smart') {
-                  applyTransformToPane(pane, 'smartFormatted', (content) => smartFormatJson(content, lineLength));
+                  applyTransformToPane(pane, 'smartFormatted', (content) =>
+                    smartFormatJson(content, lineLength, indent),
+                  );
                 } else {
                   applyTransformToPane(pane, 'minified', (content) => minifyJson(content));
                 }

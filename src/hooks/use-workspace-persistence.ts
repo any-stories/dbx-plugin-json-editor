@@ -69,6 +69,8 @@ export function useWorkspacePersistence(options: PersistenceOptions): WorkspaceP
   const [rightId, setRightId] = useState<string | null>(null);
   const [nameSequence, setNameSequence] = useState(0);
   const lastSignatureRef = useRef('');
+  // 保存序号: 并发 persist 时只允许最新一次完成写入后的收尾 (签名/命名/清除脏标记)
+  const persistSeqRef = useRef(0);
 
   const hydrate = useCallback((state: WorkspaceState) => {
     setDocuments(state.documents);
@@ -98,7 +100,13 @@ export function useWorkspacePersistence(options: PersistenceOptions): WorkspaceP
     if (signature === lastSignatureRef.current) {
       return true;
     }
+    const seq = persistSeqRef.current + 1;
+    persistSeqRef.current = seq;
     const ok = await persistWorkspace(state);
+    // 写库期间已有更新一次保存发起: 本次结果已过期, 不覆盖更新的收尾状态
+    if (seq !== persistSeqRef.current) {
+      return ok;
+    }
     if (!ok) {
       flashMessage(t('message.persistFailed'));
       return false;

@@ -184,21 +184,22 @@ function normalizeDocumentMeta(meta: unknown): DocumentMeta | null {
 }
 
 async function loadDocuments(metas: DocumentMeta[]): Promise<JsonDocument[]> {
-  const docs: JsonDocument[] = [];
-  for (const meta of metas) {
-    const content = await dbx.getStorageValue(`doc:${meta.id}`);
-    const text = typeof content === 'string' ? content : '';
-    docs.push({
-      id: meta.id,
-      name: meta.name,
-      content: text,
-      isDirty: false,
-      schema: meta.schema,
-      createdAt: meta.createdAt,
-      updatedAt: meta.updatedAt,
-    });
-  }
-  return docs;
+  // 文档分片互相独立, 并发读取以缩短启动等待; Promise.all 保持元数据顺序
+  return Promise.all(
+    metas.map(async (meta): Promise<JsonDocument> => {
+      const content = await dbx.getStorageValue(`doc:${meta.id}`);
+      const text = typeof content === 'string' ? content : '';
+      return {
+        id: meta.id,
+        name: meta.name,
+        content: text,
+        isDirty: false,
+        schema: meta.schema,
+        createdAt: meta.createdAt,
+        updatedAt: meta.updatedAt,
+      };
+    }),
+  );
 }
 
 // 读取并迁移工作区: v4 直接恢复, v3/v2/v1 逐级迁移
@@ -289,11 +290,14 @@ function normalizeCsvExportOptions(value: unknown): CsvExportOptions {
   if (!isRecord(value)) {
     return DEFAULT_CSV_EXPORT_OPTIONS;
   }
+  // 逐字段校验: 缺省或类型不符时回退默认值 (而非布尔一律 false)
   return {
-    header: value.header === true,
+    header: typeof value.header === 'boolean' ? value.header : DEFAULT_CSV_EXPORT_OPTIONS.header,
     delimiter: isCsvDelimiter(value.delimiter) ? (value.delimiter as CsvExportOptions['delimiter']) : ',',
-    flattenObject: value.flattenObject === true,
-    flattenArray: value.flattenArray === true,
+    flattenObject:
+      typeof value.flattenObject === 'boolean' ? value.flattenObject : DEFAULT_CSV_EXPORT_OPTIONS.flattenObject,
+    flattenArray:
+      typeof value.flattenArray === 'boolean' ? value.flattenArray : DEFAULT_CSV_EXPORT_OPTIONS.flattenArray,
   };
 }
 
@@ -302,12 +306,12 @@ function normalizeCsvImportOptions(value: unknown): CsvImportOptions {
     return DEFAULT_CSV_IMPORT_OPTIONS;
   }
   return {
-    header: value.header === true,
+    header: typeof value.header === 'boolean' ? value.header : DEFAULT_CSV_IMPORT_OPTIONS.header,
     delimiter:
       value.delimiter === 'auto' || isCsvDelimiter(value.delimiter)
         ? (value.delimiter as CsvImportOptions['delimiter'])
         : 'auto',
-    nested: value.nested === true,
+    nested: typeof value.nested === 'boolean' ? value.nested : DEFAULT_CSV_IMPORT_OPTIONS.nested,
   };
 }
 

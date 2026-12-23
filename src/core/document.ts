@@ -7,7 +7,9 @@
  */
 
 import naturalCompare from 'natural-compare-lite';
+import { isLosslessNumber } from 'lossless-json';
 import { isRecord } from './guards';
+import { parseJson, stringifyJson } from './json-text';
 import type { SchemaConfig } from './schema';
 
 export type ViewMode = 'tree' | 'table' | 'text';
@@ -52,28 +54,28 @@ function compareKeys(a: string, b: string): number {
   return naturalCompare(a.toLowerCase(), b.toLowerCase());
 }
 
-// 格式化与压缩统一走 JSON.parse + stringify, 失败时抛出由调用方定位
+// 格式化与压缩统一走 lossless 解析/序列化, 保留长数字与数字原始写法, 失败时抛出由调用方定位
 export function formatJson(content: string, indent: IndentValue = 2): string {
-  return JSON.stringify(JSON.parse(content), null, indent);
+  return stringifyJson(parseJson(content), indent);
 }
 
 export function minifyJson(content: string): string {
-  return JSON.stringify(JSON.parse(content));
+  return stringifyJson(parseJson(content));
 }
 
 // 按 key 升序排序根对象, 数组与非对象原样保留 (与 JSE 原生 Sort 弹框语义一致)
 export function sortJsonKeys(content: string, indent: IndentValue = 2): string {
-  const value: unknown = JSON.parse(content);
+  const value = parseJson(content);
   const source = isRecord(value) ? value : null;
   if (source === null) {
-    return JSON.stringify(value, null, indent);
+    return stringifyJson(value, indent);
   }
   const sorted = Object.fromEntries(
     Object.keys(source)
       .sort(compareKeys)
       .map((key): [string, unknown] => [key, source[key]]),
   );
-  return JSON.stringify(sorted, null, indent);
+  return stringifyJson(sorted, indent);
 }
 
 // 递归按 key 升序排序 (数组保序), 与浅层排序的区别是会深入嵌套对象
@@ -92,37 +94,43 @@ export function sortKeysDeep(value: unknown): unknown {
 }
 
 export function sortJsonKeysDeep(content: string, indent: IndentValue = 2): string {
-  return JSON.stringify(sortKeysDeep(JSON.parse(content)), null, indent);
+  return stringifyJson(sortKeysDeep(parseJson(content)), indent);
 }
 
 // Smart format: 容器内条目全为基础值时保持单行 (不超过 maxLineLength), 其余展开缩进
 export const SMART_FORMAT_DEFAULT_MAX_LINE_LENGTH = 80;
 
+// LosslessNumber 在 typeof 上是 object, 但语义属于基础值
 function isPrimitive(value: unknown): boolean {
-  return value === null || typeof value !== 'object';
+  return value === null || typeof value !== 'object' || isLosslessNumber(value);
+}
+
+// 缩进单位: 制表符或空格; 与 JSON.stringify 一致, 空格数上限为 10
+function indentationUnit(indentation: IndentValue): string {
+  return indentation === '\t' ? '\t' : ' '.repeat(Math.max(0, Math.min(indentation, 10)));
 }
 
 function withinLineLength(text: string, maxLineLength: number): string | null {
   return text.length <= maxLineLength ? text : null;
 }
 
-function stringifySmart(value: unknown, depth: number, maxLineLength: number): string {
-  const pad = '  '.repeat(depth);
-  const padIn = '  '.repeat(depth + 1);
+function stringifySmart(value: unknown, depth: number, maxLineLength: number, unit: string): string {
+  const pad = unit.repeat(depth);
+  const padIn = unit.repeat(depth + 1);
   if (isPrimitive(value)) {
-    return JSON.stringify(value) ?? 'null';
+    return stringifyJson(value);
   }
   if (Array.isArray(value)) {
     if (value.length === 0) {
       return '[]';
     }
     if (value.every(isPrimitive)) {
-      const single = withinLineLength(JSON.stringify(value), maxLineLength);
+      const single = withinLineLength(stringifyJson(value), maxLineLength);
       if (single !== null) {
         return single;
       }
     }
-    const items = value.map((item) => padIn + stringifySmart(item, depth + 1, maxLineLength));
+    const items = value.map((item) => padIn + stringifySmart(item, depth + 1, maxLineLength, unit));
     return `[\n${items.join(',\n')}\n${pad}]`;
   }
   const entries = Object.entries(value as Record<string, unknown>);
@@ -130,20 +138,24 @@ function stringifySmart(value: unknown, depth: number, maxLineLength: number): s
     return '{}';
   }
   if (entries.every(([, item]) => isPrimitive(item))) {
-    const lines = entries.map(([key, item]) => `${JSON.stringify(key)}: ${JSON.stringify(item) ?? 'null'}`);
+    const lines = entries.map(([key, item]) => `${JSON.stringify(key)}: ${stringifyJson(item)}`);
     const single = withinLineLength(`{${lines.join(',')}}`, maxLineLength);
     if (single !== null) {
       return single;
     }
   }
   const items = entries.map(
-    ([key, item]) => `${padIn}${JSON.stringify(key)}: ${stringifySmart(item, depth + 1, maxLineLength)}`,
+    ([key, item]) => `${padIn}${JSON.stringify(key)}: ${stringifySmart(item, depth + 1, maxLineLength, unit)}`,
   );
   return `{\n${items.join(',\n')}\n${pad}}`;
 }
 
-export function smartFormatJson(content: string, maxLineLength = SMART_FORMAT_DEFAULT_MAX_LINE_LENGTH): string {
-  return stringifySmart(JSON.parse(content), 0, maxLineLength);
+export function smartFormatJson(
+  content: string,
+  maxLineLength = SMART_FORMAT_DEFAULT_MAX_LINE_LENGTH,
+  indentation: IndentValue = 2,
+): string {
+  return stringifySmart(parseJson(content), 0, maxLineLength, indentationUnit(indentation));
 }
 
 // 自动命名: "New document N"

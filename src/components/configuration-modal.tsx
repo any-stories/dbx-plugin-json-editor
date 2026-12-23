@@ -38,6 +38,15 @@ const PARSER_OPTIONS: ParserId[] = ['auto', 'native', 'lossless'];
 // 智能格式预览使用 50 项顺序数组
 const SMART_PREVIEW_ITEMS = Array.from({ length: 50 }, (_, index) => index);
 
+/** 解析缩进输入: Tab 模式取 '\t', 否则取合法正整数, 非法时沿用回退值 */
+function resolveIndent(useTab: boolean, raw: string, fallback: IndentValue): IndentValue {
+  if (useTab) {
+    return '\t';
+  }
+  const parsed = Number(raw);
+  return isPositiveInteger(parsed) ? parsed : fallback;
+}
+
 export function ConfigurationModal({
   config,
   dark,
@@ -80,14 +89,12 @@ export function ConfigurationModal({
     previewRef.current.style.setProperty('--jse-font-size-mono', fontSizeInput.trim());
   }, [fontSizeInput]);
 
-  // 制表符取 "\t", 否则取输入的空格数; 非法输入沿用原配置
-  const indentation: IndentValue = indentIsTab
-    ? '\t'
-    : isPositiveInteger(Number(indentInput))
-      ? Number(indentInput)
-      : config.indentation === '\t'
-        ? 2
-        : config.indentation;
+  // 制表符取 "\t", 否则取输入的空格数; 非法输入沿用原配置 (原缩进为 Tab 时回退到 2)
+  const indentation: IndentValue = resolveIndent(
+    indentIsTab,
+    indentInput,
+    config.indentation === '\t' ? 2 : config.indentation,
+  );
   const draft: EditorConfig = {
     fontSize: parseFontSize(fontSizeInput) !== null ? fontSizeInput.trim() : config.fontSize,
     indentation,
@@ -121,11 +128,7 @@ export function ConfigurationModal({
 
   // 按新缩进重排当前预览内容 (非 JSON 内容保持不变)
   const reindentPreview = (useTab: boolean, indentRaw: string) => {
-    const nextIndent: IndentValue = useTab
-      ? '\t'
-      : isPositiveInteger(Number(indentRaw))
-        ? Number(indentRaw)
-        : indentation;
+    const nextIndent = resolveIndent(useTab, indentRaw, indentation);
     setPreviewContent((current) => {
       try {
         return JSON.stringify(JSON.parse(current), null, nextIndent);
@@ -156,7 +159,7 @@ export function ConfigurationModal({
       return;
     }
     try {
-      setPreviewContent(smartFormatJson(JSON.stringify(SMART_PREVIEW_ITEMS), limit));
+      setPreviewContent(smartFormatJson(JSON.stringify(SMART_PREVIEW_ITEMS), limit, indentation));
     } catch {
       // 内容生成失败时保留当前预览
     }

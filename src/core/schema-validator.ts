@@ -15,24 +15,45 @@
  * - createJsonSchemaValidator: 运行时按 Schema 校验文档, 返回 jse 可用的 ValidationError[]
  */
 
+import { compareLosslessNumber, isLosslessNumber } from 'lossless-json';
 import { ValidationSeverity, type JSONSchema, type ValidationError } from 'vanilla-jsoneditor';
 import { isRecord } from './guards';
 
 type JsonPath = string[];
+// draft-07 允许布尔 Schema (true 恒通过 / false 恒失败)
+type SchemaNode = JSONSchema | boolean;
 
 export type SchemaValidator = (json: unknown) => ValidationError[];
 
 const TYPE_NAMES = new Set(['string', 'number', 'integer', 'boolean', 'object', 'array', 'null']);
 
+// 数值约束只对有限数值生效 (LosslessNumber 按数值参与比较)
+function numericValue(value: unknown): number | null {
+  if (typeof value === 'number') {
+    return Number.isFinite(value) ? value : null;
+  }
+  if (isLosslessNumber(value)) {
+    const numeric = Number(value.value);
+    return Number.isFinite(numeric) ? numeric : null;
+  }
+  return null;
+}
+
 function jsonType(value: unknown): string {
   if (value === null) return 'null';
   if (Array.isArray(value)) return 'array';
-  if (typeof value === 'number') return Number.isInteger(value) ? 'integer' : 'number';
+  if (typeof value === 'number' || isLosslessNumber(value)) {
+    const numeric = numericValue(value);
+    return numeric !== null && Number.isInteger(numeric) ? 'integer' : 'number';
+  }
   return typeof value;
 }
 
 function deepEqual(a: unknown, b: unknown): boolean {
   if (a === b) return true;
+  if (isLosslessNumber(a) || isLosslessNumber(b)) {
+    return isLosslessNumber(a) && isLosslessNumber(b) && compareLosslessNumber(a, b) === 0;
+  }
   if (a === null || b === null || typeof a !== typeof b) return false;
   if (Array.isArray(a) || Array.isArray(b)) {
     if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
@@ -63,8 +84,9 @@ function typeMatches(value: unknown, expected: string): boolean {
   return actual === expected;
 }
 
-/** 解析本地 $ref (#/definitions/foo), 返回目标 Schema; 非本地或无法解析返回 null */
-function resolveLocalRef(ref: string, root: JSONSchema): JSONSchema | null {
+/** 解析本地 $ref (#/definitions/foo 或 #), 返回目标 Schema; 非本地或无法解析返回 null */
+function resolveLocalRef(ref: string, root: SchemaNode): SchemaNode | null {
+  if (ref === '#') return root;
   if (!ref.startsWith('#/')) return null;
   const segments = ref
     .slice(2)
@@ -75,20 +97,26 @@ function resolveLocalRef(ref: string, root: JSONSchema): JSONSchema | null {
     if (!isRecord(node) || !Object.prototype.hasOwnProperty.call(node, segment)) return null;
     node = node[segment];
   }
-  return isRecord(node) ? (node as JSONSchema) : null;
+  return typeof node === 'boolean' || isRecord(node) ? (node as SchemaNode) : null;
 }
 
 const MAX_DEPTH = 64;
 
 function validateNode(
-  schema: JSONSchema,
+  schema: SchemaNode,
   value: unknown,
   path: JsonPath,
-  root: JSONSchema,
+  root: SchemaNode,
   errors: ValidationError[],
   depth: number,
 ): void {
-  if (depth > MAX_DEPTH || !isRecord(schema)) return;
+  if (depth > MAX_DEPTH) return;
+  if (schema === true) return;
+  if (schema === false) {
+    errors.push(makeError(path, 'must NOT be valid according to this schema'));
+    return;
+  }
+  if (!isRecord(schema)) return;
 
   // $ref: draft-07 中同级关键字应被忽略, 直接校验引用目标
   if (typeof schema.$ref === 'string') {
@@ -138,27 +166,28 @@ function validateNode(
     }
   }
 
-  // 数值约束
-  if (typeof value === 'number') {
-    if (typeof schema.minimum === 'number' && value < schema.minimum) {
+  // 数值约束 (LosslessNumber 按数值参与比较)
+  const numeric = numericValue(value);
+  if (numeric !== null) {
+    if (typeof schema.minimum === 'number' && numeric < schema.minimum) {
       errors.push(makeError(path, `must be >= ${schema.minimum}`));
     }
-    if (typeof schema.maximum === 'number' && value > schema.maximum) {
+    if (typeof schema.maximum === 'number' && numeric > schema.maximum) {
       errors.push(makeError(path, `must be <= ${schema.maximum}`));
     }
     // draft-07 数值形式; draft-04 布尔形式 (exclusiveMinimum:true 配合 minimum) 也兼容
-    if (typeof schema.exclusiveMinimum === 'number' && value <= schema.exclusiveMinimum) {
+    if (typeof schema.exclusiveMinimum === 'number' && numeric <= schema.exclusiveMinimum) {
       errors.push(makeError(path, `must be > ${schema.exclusiveMinimum}`));
-    } else if (schema.exclusiveMinimum === true && typeof schema.minimum === 'number' && value <= schema.minimum) {
+    } else if (schema.exclusiveMinimum === true && typeof schema.minimum === 'number' && numeric <= schema.minimum) {
       errors.push(makeError(path, `must be > ${schema.minimum}`));
     }
-    if (typeof schema.exclusiveMaximum === 'number' && value >= schema.exclusiveMaximum) {
+    if (typeof schema.exclusiveMaximum === 'number' && numeric >= schema.exclusiveMaximum) {
       errors.push(makeError(path, `must be < ${schema.exclusiveMaximum}`));
-    } else if (schema.exclusiveMaximum === true && typeof schema.maximum === 'number' && value >= schema.maximum) {
+    } else if (schema.exclusiveMaximum === true && typeof schema.maximum === 'number' && numeric >= schema.maximum) {
       errors.push(makeError(path, `must be < ${schema.maximum}`));
     }
     if (typeof schema.multipleOf === 'number' && schema.multipleOf > 0) {
-      const quotient = value / schema.multipleOf;
+      const quotient = numeric / schema.multipleOf;
       if (Math.abs(quotient - Math.round(quotient)) > 1e-9) {
         errors.push(makeError(path, `must be multiple of ${schema.multipleOf}`));
       }
@@ -167,7 +196,9 @@ function validateNode(
 
   // 对象约束
   if (isRecord(value)) {
-    const properties = isRecord(schema.properties) ? (schema.properties as Record<string, JSONSchema>) : {};
+    const properties = isRecord(schema.properties)
+      ? (schema.properties as Record<string, SchemaNode>)
+      : ({} as Record<string, SchemaNode>);
     if (Array.isArray(schema.required)) {
       for (const key of schema.required) {
         if (typeof key === 'string' && !Object.prototype.hasOwnProperty.call(value, key)) {
@@ -175,10 +206,29 @@ function validateNode(
         }
       }
     }
+    const patternProperties = isRecord(schema.patternProperties)
+      ? (schema.patternProperties as Record<string, SchemaNode>)
+      : null;
     for (const key of Object.keys(value)) {
+      let matched = false;
       if (Object.prototype.hasOwnProperty.call(properties, key)) {
         validateNode(properties[key], value[key], [...path, key], root, errors, depth + 1);
-      } else if (schema.additionalProperties === false) {
+        matched = true;
+      }
+      if (patternProperties !== null) {
+        for (const [pattern, subSchema] of Object.entries(patternProperties)) {
+          try {
+            if (new RegExp(pattern).test(key)) {
+              validateNode(subSchema, value[key], [...path, key], root, errors, depth + 1);
+              matched = true;
+            }
+          } catch {
+            // 非法正则由 validateSchemaStructure 拦截, 这里不重复报错
+          }
+        }
+      }
+      if (matched) continue;
+      if (schema.additionalProperties === false) {
         errors.push(makeError(path, `should NOT have additional property: ${key}`));
       } else if (isRecord(schema.additionalProperties)) {
         validateNode(schema.additionalProperties as JSONSchema, value[key], [...path, key], root, errors, depth + 1);
@@ -214,24 +264,24 @@ function validateNode(
     if (Array.isArray(schema.items)) {
       schema.items.forEach((itemSchema, index) => {
         if (index < value.length) {
-          validateNode(itemSchema as JSONSchema, value[index], [...path, String(index)], root, errors, depth + 1);
+          validateNode(itemSchema as SchemaNode, value[index], [...path, String(index)], root, errors, depth + 1);
         }
       });
-    } else if (isRecord(schema.items)) {
+    } else if (typeof schema.items === 'boolean' || isRecord(schema.items)) {
       value.forEach((item, index) => {
-        validateNode(schema.items as JSONSchema, item, [...path, String(index)], root, errors, depth + 1);
+        validateNode(schema.items as SchemaNode, item, [...path, String(index)], root, errors, depth + 1);
       });
     }
   }
 
   // 组合关键字
   if (Array.isArray(schema.allOf)) {
-    schema.allOf.forEach((sub) => validateNode(sub as JSONSchema, value, path, root, errors, depth + 1));
+    schema.allOf.forEach((sub) => validateNode(sub as SchemaNode, value, path, root, errors, depth + 1));
   }
   if (Array.isArray(schema.anyOf)) {
     const ok = schema.anyOf.some((sub) => {
       const subErrors: ValidationError[] = [];
-      validateNode(sub as JSONSchema, value, path, root, subErrors, depth + 1);
+      validateNode(sub as SchemaNode, value, path, root, subErrors, depth + 1);
       return subErrors.length === 0;
     });
     if (!ok) errors.push(makeError(path, 'must match some schema in anyOf'));
@@ -239,14 +289,14 @@ function validateNode(
   if (Array.isArray(schema.oneOf)) {
     const matched = schema.oneOf.filter((sub) => {
       const subErrors: ValidationError[] = [];
-      validateNode(sub as JSONSchema, value, path, root, subErrors, depth + 1);
+      validateNode(sub as SchemaNode, value, path, root, subErrors, depth + 1);
       return subErrors.length === 0;
     }).length;
     if (matched !== 1) errors.push(makeError(path, 'must match exactly one schema in oneOf'));
   }
-  if (isRecord(schema.not)) {
+  if (schema.not !== undefined) {
     const subErrors: ValidationError[] = [];
-    validateNode(schema.not as JSONSchema, value, path, root, subErrors, depth + 1);
+    validateNode(schema.not as SchemaNode, value, path, root, subErrors, depth + 1);
     if (subErrors.length === 0) errors.push(makeError(path, "must NOT be valid according to schema in 'not'"));
   }
 }
@@ -262,9 +312,13 @@ export function createJsonSchemaValidator(schema: JSONSchema): SchemaValidator {
 
 // ---------- Schema 自身的结构校验 (配置页试编译) ----------
 
-function checkSchemaNode(node: unknown, pointer: string, root: JSONSchema): string | null {
+function checkSchemaNode(node: unknown, pointer: string, root: SchemaNode): string | null {
+  // 布尔 Schema 合法: true 接受任意值, false 拒绝任意值
+  if (typeof node === 'boolean') {
+    return null;
+  }
   if (!isRecord(node)) {
-    return `${pointer || '#'} must be an object`;
+    return `${pointer || '#'} must be an object or boolean`;
   }
 
   if (node.type !== undefined) {
@@ -325,7 +379,12 @@ function checkSchemaNode(node: unknown, pointer: string, root: JSONSchema): stri
     }
   }
 
-  for (const keyword of ['properties', 'patternProperties', 'definitions', '$defs'] as const) {
+  if (isRecord(node.additionalProperties)) {
+    const error = checkSchemaNode(node.additionalProperties, `${pointer}.additionalProperties`, root);
+    if (error !== null) return error;
+  }
+
+  for (const keyword of ['properties', 'definitions', '$defs'] as const) {
     const group = node[keyword];
     if (group !== undefined) {
       if (!isRecord(group)) return `${pointer}.${keyword} must be an object`;
@@ -336,13 +395,26 @@ function checkSchemaNode(node: unknown, pointer: string, root: JSONSchema): stri
     }
   }
 
+  if (node.patternProperties !== undefined) {
+    if (!isRecord(node.patternProperties)) return `${pointer}.patternProperties must be an object`;
+    for (const [pattern, sub] of Object.entries(node.patternProperties)) {
+      try {
+        new RegExp(pattern);
+      } catch {
+        return `${pointer}.patternProperties has an invalid regular expression: ${pattern}`;
+      }
+      const error = checkSchemaNode(sub, `${pointer}.patternProperties.${pattern}`, root);
+      if (error !== null) return error;
+    }
+  }
+
   if (node.items !== undefined) {
     if (Array.isArray(node.items)) {
       for (let i = 0; i < node.items.length; i++) {
         const error = checkSchemaNode(node.items[i], `${pointer}.items[${i}]`, root);
         if (error !== null) return error;
       }
-    } else if (typeof node.items !== 'boolean') {
+    } else {
       const error = checkSchemaNode(node.items, `${pointer}.items`, root);
       if (error !== null) return error;
     }

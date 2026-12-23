@@ -22,6 +22,8 @@ import { Modal } from './modal';
 import { GlassMenu, type GlassMenuEntry } from './glass-menu';
 import { useT } from '../i18n/use-t';
 import { dbx } from '../host/dbx-adapter';
+import { stringifyJson } from '../core/json-text';
+import type { IndentValue } from '../core/document';
 import type { JSONParser, QueryLanguage } from 'vanilla-jsoneditor';
 
 interface TransformModalProps {
@@ -31,6 +33,8 @@ interface TransformModalProps {
   initialLanguageId: string;
   /** 与编辑器一致的 JSON 解析器 (查询结果序列化用) */
   parser: JSONParser;
+  /** 预览与写回使用的缩进 */
+  indentation: IndentValue;
   onApply: (transformed: unknown) => void;
   onClose: () => void;
   /** 通知条反馈 (复制链接的结果提示) */
@@ -46,12 +50,12 @@ function createDefaultQuery(language: QueryLanguage, json: unknown): string {
   }
 }
 
-function stringifyResult(value: unknown): string {
+function stringifyResult(value: unknown, indentation: IndentValue): string {
   if (value === undefined) {
     return '';
   }
-  const text = JSON.stringify(value, null, 2);
-  return text === undefined ? String(value) : text;
+  const text = stringifyJson(value, indentation);
+  return text === '' ? String(value) : text;
 }
 
 // 语言的 description 是带 <p> / <a> / <code> 的 HTML 片段; 这里用 DOMParser 解析后
@@ -121,6 +125,7 @@ export function TransformModal({
   languages,
   initialLanguageId,
   parser,
+  indentation,
   onApply,
   onClose,
   onNotify,
@@ -149,13 +154,13 @@ export function TransformModal({
     const timer = window.setTimeout(() => {
       // 空查询即恒等变换 (JSON Query 的默认查询就是空串), 预览直接呈现源文档
       if (query.trim() === '') {
-        setResult(stringifyResult(json));
+        setResult(stringifyResult(json, indentation));
         setError(null);
         return;
       }
       try {
         const transformed = language.executeQuery(json, query, parser);
-        setResult(stringifyResult(transformed));
+        setResult(stringifyResult(transformed, indentation));
         setError(null);
       } catch (err) {
         setResult('');
@@ -163,7 +168,7 @@ export function TransformModal({
       }
     }, 160);
     return () => window.clearTimeout(timer);
-  }, [query, language, json, parser]);
+  }, [query, language, json, parser, indentation]);
 
   const languageItems: GlassMenuEntry[] = languages.map((entry) => ({
     key: entry.id,

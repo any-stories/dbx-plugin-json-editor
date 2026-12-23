@@ -8,6 +8,7 @@
 
 // diff-sequences 包 (Myers 线性空间 LCS)
 import diffSequences from 'diff-sequences';
+import { compareLosslessNumber, isLosslessNumber } from 'lossless-json';
 import { isRecord } from './guards';
 
 export type JSONPath = Array<string | number>;
@@ -28,15 +29,19 @@ export interface ContentDiff {
   changes: DiffChange[];
 }
 
-// truthy 值经 valueOf 归一后比较
-// 原始值得值等值语义 (1 与 2 判异), 容器为引用比较 (必然判异, 由前置分支递归消费)
-function toComparable(value: unknown): unknown {
-  const candidate = value as { valueOf?: unknown } | null | undefined;
-  return value && typeof candidate?.valueOf === 'function' ? (candidate.valueOf as () => unknown).call(value) : value;
+// 基础值等值语义: 同一对象引用或原始值全等; LosslessNumber 按数值比较 (1 与 1.0 视为相等)
+function valuesEqual(a: unknown, b: unknown): boolean {
+  if (a === b) {
+    return true;
+  }
+  if (isLosslessNumber(a) && isLosslessNumber(b)) {
+    return compareLosslessNumber(a, b) === 0;
+  }
+  return false;
 }
 
 function isDeepEqual(a: unknown, b: unknown): boolean {
-  if (a === b) {
+  if (valuesEqual(a, b)) {
     return true;
   }
   if (Array.isArray(a) && Array.isArray(b)) {
@@ -115,8 +120,8 @@ function collectChanges(
     });
     return;
   }
-  // truthy 值经 valueOf 归一后比较 (原始值等值语义, 容器为引用比较)
-  if (toComparable(left) !== toComparable(right)) {
+  // 基础值按等值语义比较, 容器类型不一致时按删除 + 新建处理
+  if (!valuesEqual(left, right)) {
     const involvesContainer = Array.isArray(left) || isRecord(left) || Array.isArray(right) || isRecord(right);
     if (left !== undefined && right !== undefined && !involvesContainer) {
       changes.push({ change: 'update', pathLeft, pathRight, valueLeft: left, valueRight: right });

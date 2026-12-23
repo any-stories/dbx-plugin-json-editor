@@ -8,7 +8,9 @@
  * 嵌套值在未展开时序列化为 JSON 字符串
  */
 
+import { isLosslessNumber, isNumber } from 'lossless-json';
 import { isRecord } from './guards';
+import { parseJson, stringifyJson } from './json-text';
 
 export type CsvDelimiter = ',' | ';' | '\t' | ' ';
 
@@ -64,29 +66,46 @@ export function csvExportFileName(documentName: string): string {
   return `${stripped === '' ? documentName : stripped}.csv`;
 }
 
-// delimiter 自动探测: 取各候选字符在行内出现频次的加权得分
+// delimiter 自动探测: 用各候选解析样本, 取"列数最多且各行列数最稳定"的候选
 function detectDelimiter(content: string): CsvDelimiter {
   const sample = content.slice(0, 5000);
   const candidates: CsvDelimiter[] = [',', ';', '\t', ' '];
   let best: CsvDelimiter = ',';
-  let bestScore = -1;
+  let bestScore = 0;
   for (const candidate of candidates) {
-    const count = sample.split(candidate).length - 1;
-    if (count > bestScore) {
-      bestScore = count;
+    const rows = parseCsv(sample, candidate)
+      .filter((row) => row.some((cell) => cell.trim() !== ''))
+      .slice(0, 20);
+    if (rows.length === 0) {
+      continue;
+    }
+    const counts = rows.map((row) => row.length);
+    const columns = Math.max(...counts);
+    if (columns <= 1) {
+      continue;
+    }
+    const frequency = new Map<number, number>();
+    for (const count of counts) {
+      frequency.set(count, (frequency.get(count) ?? 0) + 1);
+    }
+    const consistentRows = Math.max(...frequency.values());
+    const score = columns * (consistentRows / rows.length);
+    if (score > bestScore) {
+      bestScore = score;
       best = candidate;
     }
   }
   return best;
 }
 
-// 解析 CSV 为二维单元格表 (支持引号字段与 "" 转义, 按指定 delimiter 切分)
+// 解析 CSV 为二维单元格表 (支持引号字段与 "" 转义, 按指定 delimiter 切分; 忽略文件头 BOM)
 export function parseCsv(content: string, delimiter: CsvDelimiter = ','): string[][] {
   const rows: string[][] = [];
   let row: string[] = [];
   let field = '';
   let inQuotes = false;
-  let index = 0;
+  // UTF-8 BOM 不属于首列表头
+  let index = content.charCodeAt(0) === 0xfeff ? 1 : 0;
   while (index < content.length) {
     const char = content[index];
     if (inQuotes) {
@@ -133,13 +152,22 @@ export function parseCsv(content: string, delimiter: CsvDelimiter = ','): string
   return rows;
 }
 
+// 数字单元格: 常见 CSV 写法 (允许前导 + / 小数省略整数位), 但必须转换为有限数值
+const NUMERIC_CELL_PATTERN = /^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$/;
+
 // 单元格值类型推断: 数字 / true / false / null / JSON 子文档
 function convertCellValue(cell: string): unknown {
   if (cell === '') {
     return '';
   }
-  if (/^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$/.test(cell)) {
-    return Number(cell);
+  if (NUMERIC_CELL_PATTERN.test(cell)) {
+    const numeric = Number(cell);
+    if (!Number.isFinite(numeric)) {
+      // 溢出为 Infinity 的值保留原始字符串, 避免序列化成 null
+      return cell;
+    }
+    // 合法 JSON 数字走 lossless 解析, 保留超长整数/小数的原始位数
+    return isNumber(cell) ? parseJson(cell) : numeric;
   }
   if (cell === 'true') {
     return true;
@@ -153,7 +181,7 @@ function convertCellValue(cell: string): unknown {
   const first = cell[0];
   if (first === '{' || first === '[') {
     try {
-      return JSON.parse(cell) as unknown;
+      return parseJson(cell);
     } catch {
       // 非 JSON 子文档时保留原始字符串
     }
@@ -272,8 +300,11 @@ function valueToCell(value: unknown): string {
   if (value === null || value === undefined) {
     return '';
   }
+  if (isLosslessNumber(value)) {
+    return value.value;
+  }
   if (typeof value === 'object') {
-    return JSON.stringify(value);
+    return stringifyJson(value);
   }
   return String(value);
 }

@@ -34,6 +34,7 @@ import {
   CSV_IMPORT_PREVIEW_CHAR_LIMIT,
   CSV_IMPORT_PREVIEW_SUFFIX,
 } from '../config/constants';
+import { parseJson, stringifyJson } from '../core/json-text';
 import type { EditorConfig } from '../core/editor-config';
 
 interface CsvExportModalProps {
@@ -77,7 +78,7 @@ export function CsvExportModal({
   const t = useT();
   const [name, setName] = useState(fileName);
   const [copied, setCopied] = useState(false);
-  const [optionsError, setOptionsError] = useState<string | null>(null);
+  const [copyError, setCopyError] = useState(false);
   const copyTimerRef = useRef<number | null>(null);
   useEffect(
     () => () => {
@@ -88,30 +89,28 @@ export function CsvExportModal({
     [],
   );
 
-  const preview = useMemo<{ csv: string | null; truncated: boolean; error: string | null }>(() => {
+  // 一次解析同时产出全量 CSV 与预览 (未截断时两者复用同一结果)
+  const converted = useMemo<{ previewCsv: string | null; fullCsv: string | null; truncated: boolean }>(() => {
     try {
-      const parsed = JSON.parse(jsonText) as unknown;
+      const parsed = parseJson(jsonText);
       const truncated = Array.isArray(parsed) && parsed.length > CSV_EXPORT_PREVIEW_RECORD_LIMIT;
-      const source = truncated ? parsed.slice(0, CSV_EXPORT_PREVIEW_RECORD_LIMIT) : parsed;
-      return { csv: jsonToCsv(source, options) + (truncated ? CSV_EXPORT_PREVIEW_SUFFIX : ''), truncated, error: null };
+      const fullCsv = jsonToCsv(parsed, options);
+      const previewCsv = truncated
+        ? jsonToCsv(parsed.slice(0, CSV_EXPORT_PREVIEW_RECORD_LIMIT), options) + CSV_EXPORT_PREVIEW_SUFFIX
+        : fullCsv;
+      return { previewCsv, fullCsv, truncated };
     } catch {
-      return { csv: null, truncated: false, error: 'parse' };
+      return { previewCsv: null, fullCsv: null, truncated: false };
     }
   }, [jsonText, options]);
-
-  const fullCsv = useMemo(() => {
-    try {
-      return jsonToCsv(JSON.parse(jsonText) as unknown, options);
-    } catch {
-      return null;
-    }
-  }, [jsonText, options]);
+  const hasPreviewError = converted.fullCsv === null;
 
   const copy = () => {
-    if (fullCsv === null) {
+    if (converted.fullCsv === null) {
       return;
     }
-    void dbx.copyText(fullCsv).then((ok) => {
+    setCopyError(false);
+    void dbx.copyText(converted.fullCsv).then((ok) => {
       if (ok) {
         setCopied(true);
         if (copyTimerRef.current !== null) {
@@ -123,16 +122,16 @@ export function CsvExportModal({
         }, 2000);
         onNotify(t('csv.copied'));
       } else {
-        setOptionsError('clipboard');
+        setCopyError(true);
       }
     });
   };
 
   const save = () => {
-    if (fullCsv === null) {
+    if (converted.fullCsv === null) {
       return;
     }
-    onSave(csvExportFileName(name), fullCsv);
+    onSave(csvExportFileName(name), converted.fullCsv);
   };
 
   return (
@@ -195,14 +194,14 @@ export function CsvExportModal({
                 {t('csv.flattenArrays')}
               </label>
             </div>
-            <div className={`preview-area${preview.error !== null ? ' error' : ''}`}>
+            <div className={`preview-area${hasPreviewError ? ' error' : ''}`}>
               <textarea
                 readOnly
-                wrap={preview.error !== null ? '' : 'off'}
-                className={`regular csv-preview${preview.error !== null ? ' error' : ''}`}
-                value={preview.error !== null ? t('csv.exportParseError') : (preview.csv ?? '')}
+                wrap={hasPreviewError ? '' : 'off'}
+                className={`regular csv-preview${hasPreviewError ? ' error' : ''}`}
+                value={hasPreviewError ? t('csv.exportParseError') : (converted.previewCsv ?? '')}
               />
-              {preview.truncated ? (
+              {converted.truncated ? (
                 <div className="truncated-overlay">
                   <div className="truncated">
                     <Icon name="warning" /> {t('csv.previewTruncated')}
@@ -215,7 +214,7 @@ export function CsvExportModal({
             <GlassButton
               size="sm"
               variant="glass"
-              disabled={fullCsv === null}
+              disabled={converted.fullCsv === null}
               onClick={copy}
               title={t('csv.copyTitle')}
             >
@@ -225,7 +224,7 @@ export function CsvExportModal({
               size="sm"
               variant="filled"
               icon={<Icon name="save" />}
-              disabled={fullCsv === null}
+              disabled={converted.fullCsv === null}
               onClick={save}
             >
               {t('csv.saveToDisk')}
@@ -233,7 +232,7 @@ export function CsvExportModal({
             <GlassButton size="sm" variant="glass" onClick={beginClose}>
               {t('csv.close')}
             </GlassButton>
-            {optionsError !== null ? <span className="error">{t('csv.copyFailed')}</span> : null}
+            {copyError ? <span className="error">{t('csv.copyFailed')}</span> : null}
           </div>
         </>
       )}
@@ -253,25 +252,24 @@ export function CsvImportModal({
   onClose,
 }: CsvImportModalProps): ReactElement {
   const t = useT();
-  const truncatedText =
-    csvText.length > CSV_IMPORT_PREVIEW_CHAR_LIMIT
-      ? csvText.slice(0, CSV_IMPORT_PREVIEW_CHAR_LIMIT) + CSV_IMPORT_PREVIEW_SUFFIX
-      : csvText;
-  const truncated = truncatedText !== csvText;
+  const truncated = csvText.length > CSV_IMPORT_PREVIEW_CHAR_LIMIT;
+  // 预览按截断后的源文本解析; 省略号仅用于错误态展示, 不混入 CSV 数据
+  const previewSource = truncated ? csvText.slice(0, CSV_IMPORT_PREVIEW_CHAR_LIMIT) : csvText;
+  const previewDisplay = truncated ? previewSource + CSV_IMPORT_PREVIEW_SUFFIX : previewSource;
 
   const parsed = useMemo<{ json: unknown; error: string | null }>(() => {
     try {
-      return { json: csvToJson(truncatedText, options), error: null };
+      return { json: csvToJson(previewSource, options), error: null };
     } catch (cause) {
       return { json: undefined, error: cause instanceof Error ? cause.message : String(cause) };
     }
-  }, [truncatedText, options]);
+  }, [previewSource, options]);
 
   const importAll = (beginClose: () => void) => {
     try {
       const json = csvToJson(csvText, options);
       // 仅真正导入成功才关闭; 文档达上限时 onImport 返回 false, 保留弹框与用户数据
-      if (onImport(JSON.stringify(json, null, 2), csvFileNameToDocumentName(fileName))) {
+      if (onImport(stringifyJson(json, config.indentation), csvFileNameToDocumentName(fileName))) {
         beginClose();
       }
     } catch {
@@ -280,10 +278,7 @@ export function CsvImportModal({
   };
 
   // 预览文本按配置缩进序列化; 解析器与主编辑器同一档 (auto 按内容长度选择)
-  const previewContent =
-    parsed.json === undefined
-      ? ''
-      : JSON.stringify(parsed.json, null, config.indentation === '\t' ? 4 : config.indentation);
+  const previewContent = parsed.json === undefined ? '' : stringifyJson(parsed.json, config.indentation);
 
   return (
     <Modal title={t('csv.importTitle')} icon={<Icon name="table" />} variant="csv-import" onClose={onClose}>
@@ -346,7 +341,7 @@ export function CsvImportModal({
                 />
               ) : null}
               {parsed.error !== null ? (
-                <textarea readOnly className="regular csv-preview" value={truncatedText} />
+                <textarea readOnly className="regular csv-preview" value={previewDisplay} />
               ) : null}
               {truncated && parsed.error === null ? (
                 <div className="truncated-overlay">

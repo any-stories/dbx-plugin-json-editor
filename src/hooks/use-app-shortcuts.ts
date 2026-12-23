@@ -61,7 +61,7 @@ export function useAppShortcuts(handlers: ShortcutHandlers): void {
           current.applyTransform(id, (content) => formatJson(content, current.indentation));
           break;
         case 'smartFormatted':
-          current.applyTransform(id, (content) => smartFormatJson(content, current.maxLineLength));
+          current.applyTransform(id, (content) => smartFormatJson(content, current.maxLineLength, current.indentation));
           break;
         case 'minified':
           current.applyTransform(id, (content) => minifyJson(content));

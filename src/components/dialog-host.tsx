@@ -6,7 +6,7 @@
  */
 
 import type { ReactElement } from 'react';
-import { getParser } from '../core/parser';
+import { stringifyJson } from '../core/json-text';
 import { DEFAULT_QUERY_LANGUAGE_ID, QUERY_LANGUAGES } from '../core/query-languages';
 import { NONE_SCHEMA, type SchemaConfig } from '../core/schema';
 import type { JsonDocument } from '../core/document';
@@ -14,6 +14,7 @@ import type { PaneKey } from '../core/workspace';
 import type { EditorConfig } from '../core/editor-config';
 import type { CsvExportOptions, CsvImportOptions } from '../core/csv';
 import type { Translator } from '../i18n';
+import type { JSONParser } from 'vanilla-jsoneditor';
 import { ConfigurationModal } from './configuration-modal';
 import { TransformModal } from './transform-modal';
 import { DocumentPropertiesModal } from './document-properties-modal';
@@ -24,6 +25,8 @@ interface TransformRequest {
   from: PaneKey;
   to: PaneKey;
   json: unknown;
+  /** 解析源文档所用解析器 (查询语言按同一解析器序列化/转换数据) */
+  parser: JSONParser;
 }
 
 interface CsvImportRequest {
@@ -129,10 +132,10 @@ export function DialogHost({
           json={transformRequest.json}
           languages={QUERY_LANGUAGES}
           initialLanguageId={DEFAULT_QUERY_LANGUAGE_ID}
-          parser={getParser(editorConfig.parserId, JSON.stringify(transformRequest.json).length)}
+          parser={transformRequest.parser}
+          indentation={editorConfig.indentation}
           onApply={(transformed) => {
-            const text = JSON.stringify(transformed, null, 2) ?? '';
-            transform.onApply(transformRequest.to, text);
+            transform.onApply(transformRequest.to, stringifyJson(transformed, editorConfig.indentation));
           }}
           onClose={transform.onClose}
           onNotify={transform.onNotify}
