@@ -3,7 +3,7 @@
  *
  * 图标随状态切换: 两侧可见 ellipsis-vertical; 一侧收起后箭头指向"点击后分隔条会移动的方向"(屏幕内侧),
  * 即左侧收起 chevron-right (点后向右推开恢复左栏), 右侧收起 chevron-left (点后向左推开恢复右栏)
- * 拖拽逻辑由 App 的 startResize 回调注入, 本组件只负责展示
+ * 拖拽逻辑由 useSplitLayout 的 onDragStart 回调注入, 本组件只负责展示
  */
 
 import type { PointerEvent, Ref, ReactElement } from 'react';

@@ -56,8 +56,12 @@ export function Christmas({ onClose }: { onClose: () => void }): ReactElement {
     }
     let created: ReturnType<typeof createChristmasTreeEngine>;
     try {
-      created = createChristmasTreeEngine(canvas, { onError: () => setError(true) });
-    } catch {
+      created = createChristmasTreeEngine(canvas, {
+        onError: () => setError(true),
+        onRecover: () => setError(false),
+      });
+    } catch (cause) {
+      console.warn('[Christmas] Failed to create 3D engine:', cause);
       // 异步上报, 避免在 effect 主体内同步 setState (react-hooks/set-state-in-effect)
       queueMicrotask(() => setError(true));
       return undefined;

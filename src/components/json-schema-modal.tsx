@@ -89,9 +89,9 @@ export function JsonSchemaModal({
   // 内嵌 Schema 编辑器的原生菜单按钮委托入口
   const contentEditorRef = useRef<JsonEditorHandle>(null);
 
-  // 配置页 validation: 不只查 JSON 语法, 还用编辑器同款 Ajv 试编译, 提前拦下会导致
-  // 运行时崩溃的非法 Schema (type 非法 / $ref 无法解析 ...). 未知 format 走降级
-  // warn, 不算错误. 对 panel 类型, Schema 来自对面面板内容, 同样校验.
+  // 配置页 validation: 不只查 JSON 语法, 还用编辑器同款结构校验 (compileSchemaError), 提前拦下
+  // 会导致运行时校验失败的非法 Schema (type 非法 / $ref 无法解析 ...). 未知 format 一律忽略,
+  // 不算错误. 对 panel 类型, Schema 来自对面面板内容, 同样校验.
   const schemaCheck = useMemo<{ valid: boolean; error: string | null }>(() => {
     const text = draft.type === 'content' ? draft.content : draft.type === 'panel' ? otherPanelContent : null;
     if (text === null) {

@@ -9,7 +9,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Icon, type IconName } from './icon';
 import { GlassButton, useRefraction } from '@zakisheriff/liquid-glass';
-import type { ReactElement } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import { useT } from '../i18n/use-t';
 
 /** 窄屏下面板改为上下堆叠, 复制/转换箭头相应换成上下方向 */
@@ -74,6 +74,47 @@ export function PanelActions({
   // 计数格式: `${index + 1}/${count} difference(s)`, 未导航时仅显示计数
   const diffCounterText = (diffIndex >= 0 ? `${diffIndex + 1}/` : '') + t('actions.diffCount', { count: diffCount });
 
+  // 差异导航组: 未开启不渲染, 解析出错显示错误提示, 否则显示计数与前后导航
+  const renderDiffGroup = (): ReactNode => {
+    if (!showDiff) {
+      return null;
+    }
+    if (diffError !== null) {
+      return (
+        <div className="diff-error" title={diffError}>
+          {t('actions.diffError')}
+        </div>
+      );
+    }
+    return (
+      <>
+        <div ref={counterRef} className="diff-counter lg-glass">
+          {diffCounterText}
+        </div>
+        <div className="action-buttons">
+          <GlassButton
+            size="sm"
+            variant="glass"
+            icon={<Icon name="chevronUp" />}
+            title={t('actions.diffPrevious')}
+            aria-label={t('actions.diffPrevious')}
+            disabled={diffIndex <= 0}
+            onClick={onPrevDiff}
+          />
+          <GlassButton
+            size="sm"
+            variant="glass"
+            icon={<Icon name="chevronDown" />}
+            title={t('actions.diffNext')}
+            aria-label={t('actions.diffNext')}
+            disabled={diffIndex >= diffCount - 1}
+            onClick={onNextDiff}
+          />
+        </div>
+      </>
+    );
+  };
+
   return (
     <div className="panel-actions">
       <div className="action-group">
@@ -135,41 +176,7 @@ export function PanelActions({
         </GlassButton>
       </div>
       {/* 常驻第 4 组: 空组占位, showDiff 时填充计数与导航 */}
-      <div className="action-group">
-        {showDiff ? (
-          diffError !== null ? (
-            <div className="diff-error" title={diffError}>
-              {t('actions.diffError')}
-            </div>
-          ) : (
-            <>
-              <div ref={counterRef} className="diff-counter lg-glass">
-                {diffCounterText}
-              </div>
-              <div className="action-buttons">
-                <GlassButton
-                  size="sm"
-                  variant="glass"
-                  icon={<Icon name="chevronUp" />}
-                  title={t('actions.diffPrevious')}
-                  aria-label={t('actions.diffPrevious')}
-                  disabled={diffIndex <= 0}
-                  onClick={onPrevDiff}
-                />
-                <GlassButton
-                  size="sm"
-                  variant="glass"
-                  icon={<Icon name="chevronDown" />}
-                  title={t('actions.diffNext')}
-                  aria-label={t('actions.diffNext')}
-                  disabled={diffIndex >= diffCount - 1}
-                  onClick={onNextDiff}
-                />
-              </div>
-            </>
-          )
-        ) : null}
-      </div>
+      <div className="action-group">{renderDiffGroup()}</div>
     </div>
   );
 }

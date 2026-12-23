@@ -1,7 +1,7 @@
 /**
  * 通用弹框外壳
  *
- * 全局弹窗淡入淡出 (hooks/useModalFade): 入场是 app.css 里的纯 CSS 动画
+ * 全局弹窗淡入淡出 (hooks/use-modal-fade.ts): 入场是 app.css 里的纯 CSS 动画
  * (遮罩淡入 + 卡片上浮回弹), 出场是 WAAPI 整层淡出, 播完才真正卸载;
  * ESC / 关闭按钮 / 遮罩点击统一走 beginClose; 不允许遮罩关闭时改为卡片抖动反馈
  */

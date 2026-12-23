@@ -454,12 +454,15 @@ export function LiquidGlassMenu({
       return;
     }
     const current = document.activeElement instanceof HTMLButtonElement ? buttons.indexOf(document.activeElement) : -1;
-    const next =
-      event.key === 'Home'
-        ? 0
-        : event.key === 'End'
-          ? buttons.length - 1
-          : (current + (event.key === 'ArrowDown' ? 1 : -1) + buttons.length) % buttons.length;
+    let next: number;
+    if (event.key === 'Home') {
+      next = 0;
+    } else if (event.key === 'End') {
+      next = buttons.length - 1;
+    } else {
+      const step = event.key === 'ArrowDown' ? 1 : -1;
+      next = (current + step + buttons.length) % buttons.length;
+    }
     event.preventDefault();
     buttons[next]?.focus({ preventScroll: true });
   };

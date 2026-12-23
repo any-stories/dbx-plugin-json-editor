@@ -1152,6 +1152,7 @@ export class ChristmasTreeSakuraEngine implements ChristmasTreeEngine {
     };
     const contextRestored = (): void => {
       this.lost = false;
+      this.options.onRecover?.();
       this.resize();
       this.updateScene(this.elapsed, 0);
       this.composer.render();

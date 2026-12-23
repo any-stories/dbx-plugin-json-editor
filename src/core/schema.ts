@@ -10,7 +10,7 @@ import type { PaneKey } from './workspace';
  *
  *  纯 JS 结构校验 (不依赖 Ajv 的 new Function): 插件宿主 iframe 的 CSP 禁止
  *  unsafe-eval, Ajv.compile 会直接抛 CSP 错误, 因此配置页校验与运行时校验均使用
- *  core/schemaValidator 的解释执行实现, 网页与插件行为一致.
+ *  core/schema-validator.ts 的结构校验实现, 网页与插件行为一致.
  *  - 未知的 format (email/date-time/...) 一律忽略, Schema 仍可用 (与旧 strictSchema:false
  *    的降级策略一致, 不产生告警噪音).
  *  - 结构性错误 (type 非法 / required 非数组 / 正则非法 / $ref 无法解析 ...) 在这里拦下

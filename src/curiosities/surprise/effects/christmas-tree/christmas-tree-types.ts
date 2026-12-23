@@ -1,6 +1,7 @@
 /** 圣诞树引擎配置 */
 export interface ChristmasTreeOptions {
   onError?: (message: string) => void;
+  onRecover?: () => void;
 }
 
 /** 圣诞树引擎生命周期接口 */

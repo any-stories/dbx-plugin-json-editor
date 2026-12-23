@@ -283,7 +283,7 @@ function crystalTree(seed = 19981225): TreeData {
 // #region Shader 源码
 
 const GLOBALS = `
-  uniform float clock,wind,grow,shrink,spread,warmth,flash,pixel,rise,beat,angle,silver;
+  uniform float clock,wind,grow,spread,flash,pixel,rise,beat,silver;
   uniform vec3 starPosition;
   uniform vec2 screen;
   mat2 spin(float a) { float s=sin(a),c=cos(a);return mat2(c,s,-s,c); }
@@ -523,7 +523,7 @@ const SKY_FRAGMENT =
   GLOBALS +
   `
   varying vec2 vUv;
-  uniform float portrait, intensity;
+  uniform float portrait;
   uniform vec2 floorPoint;
   // 程序化极光夜空, 替代原 polar-night.png 图集: 深蓝夜幕 + 绿紫极光帘幕 + 星点.
   // night.g>night.r 保留 polarLight 里 shimmer 对极光绿的驱动语义.
@@ -821,13 +821,11 @@ const GIFT_SHADOW_FRAGMENT =
 
 interface Pose {
   grow: number;
-  shrink: number;
   star: [number, number, number];
   spin: number;
   turn: number;
   flash: number;
   rising: number;
-  warmth: number;
 }
 
 function choreography(t: number | null): Pose {
@@ -839,8 +837,6 @@ function choreography(t: number | null): Pose {
       turn: 0,
       flash: 0,
       rising: 0,
-      warmth: t === null ? 0.43 : 1,
-      shrink: 0,
     };
   }
   const fall = smooth(0, 1.32, t);
@@ -854,13 +850,11 @@ function choreography(t: number | null): Pose {
   const flash = smooth(8.43, 8.97, t) - smooth(8.97, 9.6, t);
   return {
     grow,
-    shrink: t < 1.65 ? fall : 0,
     star: [cos(theta) * orbit, sy, sin(theta) * orbit],
     spin: TAU * (smooth(0, 1.8, t) + 2 * smooth(1.55, 9.35, t)),
     turn: TAU * (0.36 * fall + 0.64 * smooth(1.35, 9.46, t)),
     flash: flash + 0.55 * glow,
     rising: smooth(0.4, 1.37, t) * (1 - smooth(8.38, 9.5, t)),
-    warmth: 0.43 + 0.57 * fall,
   };
 }
 
@@ -1035,15 +1029,11 @@ export class ChristmasTreeSilverEngine implements ChristmasTreeEngine {
       clock: { value: 0 },
       wind: { value: 0 },
       grow: { value: 1.3 },
-      shrink: { value: 0 },
       rise: { value: 0 },
       spread: { value: 0 },
-      angle: { value: 0 },
       flash: { value: 0 },
-      warmth: { value: 0.44 },
       pixel: { value: 1 },
       beat: { value: 0 },
-      intensity: { value: 1 },
       silver: { value: 1 },
       portrait: { value: 0 },
       starPosition: { value: new Vector3() },
@@ -1100,6 +1090,7 @@ export class ChristmasTreeSilverEngine implements ChristmasTreeEngine {
       'webglcontextrestored',
       () => {
         this.lost = false;
+        this.options.onRecover?.();
         this.resize();
       },
       { signal },
@@ -1189,11 +1180,8 @@ export class ChristmasTreeSilverEngine implements ChristmasTreeEngine {
 
   /** 玻璃球: 球体 + 顶盖, 用 InstancedBufferGeometry 实例化 */
   private buildBaubles(baubles: Bauble[], u: UniformMap): void {
-    const models: Array<[BufferGeometry, boolean]> = [
-      [new SphereGeometry(1, 18, 13), false],
-      [new CylinderGeometry(0.76, 1, 1, 11), true],
-    ];
-    for (const [model, isCap] of models) {
+    const models: BufferGeometry[] = [new SphereGeometry(1, 18, 13), new CylinderGeometry(0.76, 1, 1, 11)];
+    for (const model of models) {
       const geo = new InstancedBufferGeometry();
       geo.index = model.index;
       geo.setAttribute('position', model.attributes.position);
@@ -1213,7 +1201,6 @@ export class ChristmasTreeSilverEngine implements ChristmasTreeEngine {
         uniforms: u,
         vertexShader: JEWEL_VERTEX,
         fragmentShader: JEWEL_FRAGMENT,
-        defines: isCap ? { CAP: 1 } : {},
       });
       const mesh = new Mesh(geo, mat);
       mesh.frustumCulled = false;
@@ -1510,12 +1497,9 @@ export class ChristmasTreeSilverEngine implements ChristmasTreeEngine {
     u.clock.value = this.time;
     u.wind.value = this.wind;
     u.grow.value = pose.grow;
-    u.shrink.value = pose.shrink;
-    u.warmth.value = pose.warmth;
     u.flash.value = pose.flash;
     u.rise.value = pose.rising;
     u.spread.value = this.spread;
-    u.angle.value = turn;
     u.starPosition.value.set(pose.star[0], pose.star[1], pose.star[2]);
     u.starPosition.value.y = mix(u.starPosition.value.y, 3.19, this.spread);
 

@@ -2766,7 +2766,7 @@ body.jse-theme-dark .glass-menu-portal-host .lg-menu.lg-glass {
 }
 
 /* ---------- 弹框: 液态玻璃窗口 (居中标题) ----------
-   全局弹窗淡入淡出 (hooks/useModalFade): 入场是纯 CSS 动画, 弹框挂载即播
+   全局弹窗淡入淡出 (hooks/use-modal-fade.ts): 入场是纯 CSS 动画, 弹框挂载即播
    (新节点, 动画必然播放), 遮罩淡入 + 卡片上浮回弹; 出场不在这里实现
    (已挂载元素上替换 animation-name 会冻结在第一帧), 出场统一由
    useModalFade 走 WAAPI, CSS 只负责 is-closing 期间屏蔽指针事件 */
